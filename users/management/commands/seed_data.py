@@ -1,7 +1,5 @@
 import random
-from datetime import datetime, timedelta
 from django.core.management.base import BaseCommand
-from django.utils import timezone
 from factory import Faker, Sequence, Iterator
 from factory.django import DjangoModelFactory
 from users.models import CustomUser

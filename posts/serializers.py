@@ -1,6 +1,5 @@
 from rest_framework import serializers
 from .models import Post
-from users.models import CustomUser
 
 class PostSerializer(serializers.ModelSerializer):
     author = serializers.StringRelatedField(read_only=True)

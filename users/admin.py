@@ -10,7 +10,7 @@ class CustomUserAdmin(UserAdmin):
     search_fields = ['username', 'email', 'bio']
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
-        ('Personal Info', {'fields': ('username', 'bio', 'date_of_birth', 'avatar')}),
+        ('Personal Info', {'fields': ('username', 'bio', 'date_of_birth')}),
         ('Permissions', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
         ('Important dates', {'fields': ('last_login', 'date_joined')}),
     )
