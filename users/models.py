@@ -2,10 +2,11 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-class CustomUser(AbstractUser):
-    email = models.EmailField(_('email address'), unique=True)
-    bio = models.TextField(_('bio'), blank=True, max_length=500)
-    date_of_birth = models.DateField(_('date of birth'), blank=True, null=True)
 
-    def __str__(self):
+class CustomUser(AbstractUser):
+    email = models.EmailField(_("email address"), unique=True)
+    bio = models.TextField(_("bio"), blank=True, max_length=500)
+    date_of_birth = models.DateField(_("date of birth"), blank=True, null=True)
+
+    def __str__(self) -> str:
         return self.username

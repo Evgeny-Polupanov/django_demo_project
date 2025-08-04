@@ -1,0 +1,119 @@
+[tool.ruff]
+# Exclude common directories and files for a Django project
+exclude = [
+    ".venv",
+    "env",
+    "migrations",
+    "__pycache__",
+    "*.pyc",
+    "*.pyo",
+    "*.egg-info",
+    "build",
+    "dist",
+    "static",
+    "media",
+    ".git",
+    ".tox",
+    ".pytest_cache",
+    "docs",
+    "tests",
+    "manage.py"
+]
+
+# Set the line length (matching Black's default)
+line-length = 120
+
+# Target Python version (assuming modern Django, e.g., Python 3.10+)
+target-version = "py313"
+
+# Enable a wide range of rules for comprehensive linting
+# Including Django-specific (DJ), pycodestyle (E,W), pyflakes (F), isort (I), pydocstyle (D), etc.
+lint.select = [
+    "A",    # flake8-builtins
+    "ARG",  # flake8-unused-arguments
+    "ASYNC",# flake8-async
+    "B",    # flake8-bugbear
+    "BLE",  # flake8-blind-except
+    "C4",   # flake8-comprehensions
+    "C90",  # mccabe
+    "COM",  # flake8-commas
+    "D",    # pydocstyle
+    "DJ",   # flake8-django (Django-specific rules)
+    "DTZ",  # flake8-datetimez
+    "E",    # pycodestyle errors
+    "EM",   # flake8-errmsg
+    "ERA",  # eradicate
+    "EXE",  # flake8-executable
+    "F",    # pyflakes
+    "FA",   # flake8-future-annotations
+    "FIX",  # flake8-fixme
+    "FURB", # refurb
+    "G",    # flake8-logging-format
+    "I",    # isort
+    "ICN",  # flake8-import-conventions
+    "INP",  # flake8-no-pep420
+    "INT",  # flake8-gettext
+    "ISC",  # flake8-implicit-str-concat
+    "LOG",  # flake8-logging
+    "N",    # pep8-naming
+    "PD",   # pandas-vet
+    "PERF", # perflint
+    "PIE",  # flake8-pie
+    "PL",   # pylint (includes PLC, PLE, PLR, PLW)
+    "PT",   # flake8-pytest-style
+    "PTH",  # flake8-use-pathlib
+    "PYI",  # flake8-pyi
+    "Q",    # flake8-quotes
+    "RET",  # flake8-return
+    "RSE",  # flake8-raise
+    "RUF",  # ruff-specific rules
+    "S",    # flake8-bandit (security)
+    "SIM",  # flake8-simplify
+    "SLF",  # flake8-self
+    "SLOT", # flake8-slots
+    "T10",  # flake8-debugger
+    "T20",  # flake8-print
+    "TCH",  # flake8-type-checking
+    "TD",   # flake8-todos
+    "TID",  # flake8-tidy-imports
+    "ASYNC1",
+    "TRY",  # tryceratops
+    "TYP",  # flake8-typing (preview)
+    "UP",   # pyupgrade
+    "W",    # pycodestyle warnings
+    "YTT",  # flake8-2020
+]
+
+# Ignore specific rules if they are too strict or not applicable (optional, but keeping minimal ignores for "more rules")
+lint.ignore = [
+    "D106",    # Missing docstring in public nested class (if too verbose)
+    "S101",    # Use of assert detected (useful in tests, but can ignore if needed)
+    "RUF012",
+    "D100",
+    "D101",
+    "D102",
+    "D104",
+    "S311",
+    "ARG002",
+    "ARG003",
+    "EM101",
+    "TRY003",
+    "COM812"
+]
+
+# Enable automatic fixing where possible
+fix = false
+
+
+# For pydocstyle
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+# For per-file ignores if needed (e.g., for specific files)
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # Unused imports in __init__.py are common
+"tests/*.py" = ["S101"]   # Allow asserts in tests
+"models.py" = ["D105"] # Ignore Django and docstyle in manage.py if needed

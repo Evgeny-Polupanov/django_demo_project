@@ -1,58 +1,67 @@
 import random
+
 from django.core.management.base import BaseCommand
-from factory import Faker, Sequence, Iterator
+from factory import Faker, Iterator, Sequence
 from factory.django import DjangoModelFactory
-from users.models import CustomUser
+
 from friends.models import Friendship
 from posts.models import Post
+from users.models import CustomUser
+
 
 class UserFactory(DjangoModelFactory):
     class Meta:
         model = CustomUser
 
-    username = Sequence(lambda n: f'user_{n}')
-    email = Sequence(lambda n: f'user_{n}@example.com')
-    bio = Faker('text', max_nb_chars=200)
-    date_of_birth = Faker('date_of_birth', minimum_age=18, maximum_age=80)
-    password = Faker('password')
+    username = Sequence(lambda n: f"user_{n}")
+    email = Sequence(lambda n: f"user_{n}@example.com")
+    bio = Faker("text", max_nb_chars=200)
+    date_of_birth = Faker("date_of_birth", minimum_age=18, maximum_age=80)
+    password = Faker("password")
+
 
 class PostFactory(DjangoModelFactory):
     class Meta:
         model = Post
 
     author = Iterator(CustomUser.objects.all())
-    content = Faker('paragraph', nb_sentences=3)
+    content = Faker("paragraph", nb_sentences=3)
+
 
 class Command(BaseCommand):
-    help = 'Seeds the database with 20 users, friendships, and posts'
+    help = "Seeds the database with 20 users, friendships, and posts"
 
     def handle(self, *args, **kwargs):
-        self.stdout.write(self.style.SUCCESS('Starting database seeding...'))
+        self.stdout.write(self.style.SUCCESS("Starting database seeding..."))
 
         CustomUser.objects.all().delete()
         Friendship.objects.all().delete()
         Post.objects.all().delete()
 
         users = UserFactory.create_batch(20)
-        self.stdout.write(self.style.SUCCESS(f'Created {len(users)} users'))
+        self.stdout.write(self.style.SUCCESS(f"Created {len(users)} users"))
 
-        for i, user in enumerate(users):
+        for _, user in enumerate(users):
             potential_friends = random.sample(list(users), k=random.randint(3, 8))
             for friend in potential_friends:
-                if user != friend and not Friendship.objects.filter(
-                    from_user=user, to_user=friend
-                ).exists():
-                    status = random.choice(['pending', 'accepted', 'rejected'])
+                if (
+                    user != friend
+                    and not Friendship.objects.filter(
+                        from_user=user,
+                        to_user=friend,
+                    ).exists()
+                ):
+                    status = random.choice(["pending", "accepted", "rejected"])
                     Friendship.objects.create(
                         from_user=user,
                         to_user=friend,
-                        status=status
+                        status=status,
                     )
-        self.stdout.write(self.style.SUCCESS(f'Created friendships'))
+        self.stdout.write(self.style.SUCCESS("Created friendships"))
 
         for user in users:
             num_posts = random.randint(0, 10)
             PostFactory.create_batch(num_posts, author=user)
-        self.stdout.write(self.style.SUCCESS(f'Created posts'))
+        self.stdout.write(self.style.SUCCESS("Created posts"))
 
-        self.stdout.write(self.style.SUCCESS('Database seeding completed!'))
+        self.stdout.write(self.style.SUCCESS("Database seeding completed!"))
