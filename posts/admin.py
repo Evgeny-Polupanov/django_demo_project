@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Post
+from .models import Post, Tag
 
 
 @admin.register(Post)
@@ -15,3 +15,10 @@ class PostAdmin(admin.ModelAdmin):
         return obj.content[:max_content_length] + "..." if len(obj.content) > max_content_length else obj.content
 
     content_preview.short_description = "Content"
+
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ['tag', 'created_at', 'updated_at']
+    list_filter = ['tag', 'created_at', 'updated_at']
+    search_fields = ['tag']

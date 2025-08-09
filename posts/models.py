@@ -4,6 +4,22 @@ from django.utils.translation import gettext_lazy as _
 from users.models import CustomUser
 
 
+class Tag(models.Model):
+    """Модель тегов для постов"""
+
+    tag = models.CharField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = 'tag'
+        verbose_name_plural = 'tags'
+
+    def __str__(self):
+        return self.tag
+
+
 VISIBILITY_CHOICES = [
     ('public', 'Публичный'),
     ('friends', 'Только друзьям'),
@@ -14,9 +30,10 @@ VISIBILITY_CHOICES = [
 class Post(models.Model):
     """Модель для постов в мини-соцсети."""
 
-    visibility = models.CharField(choices=VISIBILITY_CHOICES, default='public')
+    visibility = models.CharField(choices=VISIBILITY_CHOICES, default='private')
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="posts")
     content = models.TextField(_("content"))
+    tags = models.ManyToManyField(Tag, related_name="posts", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -27,17 +44,3 @@ class Post(models.Model):
 
     def __str__(self):
         return f"Post by {self.author} at {self.created_at}"
-
-
-class Tag(models.Model):
-    """Модель тегов для постов"""
-
-    tag = models.CharField()
-    post = models.ManyToManyField(Post, related_name="tags")
-
-    class Meta:
-        verbose_name = 'tag'
-        verbose_name_plural = 'tags'
-
-    def __str__(self):
-        return self.tag
