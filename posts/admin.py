@@ -19,6 +19,6 @@ class PostAdmin(admin.ModelAdmin):
 
 @admin.register(Tag)
 class TagAdmin(admin.ModelAdmin):
-    list_display = ['tag', 'created_at', 'updated_at']
-    list_filter = ['tag', 'created_at', 'updated_at']
-    search_fields = ['tag']
+    list_display = ["tag", "created_at", "updated_at"]
+    list_filter = ["tag", "created_at", "updated_at"]
+    search_fields = ["tag"]

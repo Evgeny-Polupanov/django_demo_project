@@ -1,6 +1,6 @@
 from rest_framework import generics, permissions, status
-from rest_framework.response import Response
 from rest_framework.filters import BaseFilterBackend
+from rest_framework.response import Response
 
 from .models import Post
 from .serializers import PostSerializer
@@ -10,10 +10,10 @@ class TagsFilterBackend(BaseFilterBackend):
     def filter_queryset(self, request, queryset, view):
         author = request.GET.getlist("author", None)
         if author:
-            queryset = queryset.filter(author__id__in=author)
+            queryset = queryset.filter(author__in=author)
         tag = request.GET.getlist("tag", None)
         if tag:
-            queryset = queryset.filter(tags__id__in=tag)
+            queryset = queryset.filter(tags__in=tag)
         return queryset
 
 
