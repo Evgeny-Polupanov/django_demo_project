@@ -40,6 +40,7 @@ def create_posts():
         },
     }
 
+
 @pytest.mark.django_db
 def test_post_list(create_posts):
     """Тест списка постов."""
