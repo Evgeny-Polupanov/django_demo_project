@@ -74,6 +74,7 @@ LOCAL_APPS = [
     "users",
     "posts",
     "friends",
+    "notifications",
 ]
 
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
@@ -251,7 +252,7 @@ HOSTNAME = socket.gethostname()
 
 PROJECT_LOGGING_LEVEL = env.str("PROJECT_LOGGING_LEVEL", "info").upper()
 PROJECT_LOGGING_DIR = env.str("LOG_DIR", ROOT_DIR / "logs/")
-CELERY_LOGGING_LEVEL = env.str("CELERY_LOGGING_LEVEL", "ERROR")
+CELERY_LOGGING_LEVEL = env.str("CELERY_LOGGING_LEVEL", "debug").upper()
 
 # LOGGING
 # ------------------------------------------------------------------------------
@@ -306,12 +307,12 @@ LOGGING = {
             "propagate": False,
         },
         "celery": {
-            "level": PROJECT_LOGGING_LEVEL,
+            "level": CELERY_LOGGING_LEVEL,
             "handlers": ["console", "file"],
-            "propagate": False,
+            "propagate": True,
         },
         "project": {
-            "level": "DEBUG",
+            "level": PROJECT_LOGGING_LEVEL,
             "handlers": ["console", "file"],
             "propagate": False,
         },

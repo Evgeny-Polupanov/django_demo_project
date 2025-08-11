@@ -16,3 +16,10 @@ python manage.py startapp users
 pytest
 # Запуск тестов с отображением покрытия
 pytest --cov --cov-report term --cov-config=coverage.ini
+
+
+# Celery
+Запуск бита
+`celery -A celery_application beat -l debug`
+Запуск воркера
+`celery -A celery_application worker -Q notifications -l debug -c 4`
