@@ -6,7 +6,7 @@ from .models import Post
 from .serializers import PostSerializer
 
 
-class TagsFilterBackend(BaseFilterBackend):
+class PostsFilterBackend(BaseFilterBackend):
     def filter_queryset(self, request, queryset, view):
         author = request.GET.getlist("author", None)
         if author:
@@ -28,7 +28,7 @@ class PostListCreateView(generics.ListCreateAPIView):
     queryset = Post.objects.all()
     serializer_class = PostSerializer
     permission_classes = [permissions.AllowAny]
-    filter_backends = [TagsFilterBackend]
+    filter_backends = [PostsFilterBackend]
 
     def get_permissions(self):
         if self.request.method == "POST":
