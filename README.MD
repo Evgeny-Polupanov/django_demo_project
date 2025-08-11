@@ -11,3 +11,10 @@ python manage.py runserver
 
 # Пример команды создания приложения
 python manage.py startapp users
+
+
+# Celery
+Запуск бита
+`celery -A celery_application beat -l debug`
+Запуск воркера
+`celery -A celery_application worker -Q notifications -l debug -c 4`
