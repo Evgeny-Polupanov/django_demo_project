@@ -5,16 +5,9 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y \
-    libpq-dev \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
-
 COPY requirements/ /app/requirements/
 
 RUN pip install --no-cache-dir -r /app/requirements/base.txt
-
-RUN pip install --no-cache-dir psycopg[binary]==3.2.9
 
 COPY . /app/
 

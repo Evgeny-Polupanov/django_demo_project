@@ -20,17 +20,15 @@ class Tag(models.Model):
         return self.tag
 
 
-VISIBILITY_CHOICES = [
-    ("public", "Публичный"),
-    ("friends", "Только друзьям"),
-    ("private", "Только мне"),
-]
-
-
 class Post(models.Model):
     """Модель для постов в мини-соцсети."""
 
-    visibility = models.CharField(choices=VISIBILITY_CHOICES, default="private")
+    class VisibilityTypes(models.TextChoices):
+        PUBLIC = "PUBLIC"
+        PRIVATE = "PRIVATE"
+        FRIENDS = "FRIENDS"
+
+    visibility = models.CharField(choices=VisibilityTypes, default=VisibilityTypes.PUBLIC)
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="posts")
     content = models.TextField(_("content"))
     tags = models.ManyToManyField(Tag, related_name="posts", blank=True)
