@@ -1,8 +1,20 @@
 from rest_framework import generics, permissions, status
+from rest_framework.filters import BaseFilterBackend
 from rest_framework.response import Response
 
 from .models import Post
 from .serializers import PostSerializer
+
+
+class TagsFilterBackend(BaseFilterBackend):
+    def filter_queryset(self, request, queryset, view):
+        author = request.GET.getlist("author", None)
+        if author:
+            queryset = queryset.filter(author__in=author)
+        tag = request.GET.getlist("tag", None)
+        if tag:
+            queryset = queryset.filter(tags__in=tag)
+        return queryset
 
 
 class IsAuthorOrReadOnly(permissions.BasePermission):
@@ -16,6 +28,7 @@ class PostListCreateView(generics.ListCreateAPIView):
     queryset = Post.objects.all()
     serializer_class = PostSerializer
     permission_classes = [permissions.AllowAny]
+    filter_backends = [TagsFilterBackend]
 
     def get_permissions(self):
         if self.request.method == "POST":
