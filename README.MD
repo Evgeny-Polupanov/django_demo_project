@@ -11,3 +11,8 @@ python manage.py runserver
 
 # Пример команды создания приложения
 python manage.py startapp users
+
+# Запуск тестов
+pytest
+# Запуск тестов с отображением покрытия
+pytest --cov --cov-report term --cov-config=coverage.ini
