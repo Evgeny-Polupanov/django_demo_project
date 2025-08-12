@@ -231,6 +231,8 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 # https://docs.celeryproject.org/en/latest/userguide/configuration.html#task-ignore-result
 CELERY_TASK_IGNORE_RESULT = True
 
+CELERY_ALWAYS_EAGER = True
+
 
 # channels
 # ------------------------------------------------------------------------------
