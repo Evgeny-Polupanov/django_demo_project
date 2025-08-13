@@ -26,8 +26,8 @@ pytest --cov --cov-report term --cov-config=coverage.ini
 
 
 # Frontend
-Первое создание проекта для фронта
 `npm install -g @vue/cli`
+`cd ./frontend`
 `npm install`
 
 Для dev:
