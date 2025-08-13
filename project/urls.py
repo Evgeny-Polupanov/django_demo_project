@@ -25,6 +25,8 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from project.views import get_csrf_token, CheckAuthView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
@@ -33,6 +35,8 @@ urlpatterns = [
     path("api/friends/", include("friends.urls")),
     path("api/posts/", include("posts.urls")),
     path("api/users/", include("users.urls")),
+    path('api/get-csrf/', get_csrf_token),
+    path('api/check-auth/', CheckAuthView.as_view()),
 ]
 
 if settings.DEBUG:
