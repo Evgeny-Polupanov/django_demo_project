@@ -1,8 +1,10 @@
 <template>
   <div id="app">
     <nav>
-      <router-link to="/">Главная</router-link> |
-      <router-link v-if="!isAuthenticated" to="/login">Логин</router-link>
+      <router-link to="/">Главная | </router-link>
+      <router-link v-if="!isAuthenticated" to="/login">Логин | </router-link>
+      <router-link to="/users">Пользователи | </router-link>
+      <router-link to="/feed">Лента</router-link>
       <button v-if="isAuthenticated" @click="logout" style="float: right; margin-right: 20px;">Logout</button>  <!-- Кнопка в углу -->
     </nav>
     <router-view />

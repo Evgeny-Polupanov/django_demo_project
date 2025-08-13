@@ -18,18 +18,6 @@ class PostsFilterBackend(BaseFilterBackend):
         tag = request.GET.getlist("tag", None)
         if tag:
             queryset = queryset.filter(tags__in=tag)
-
-        user = request.user.id
-        if user:
-            friendship = Friendship.objects.get(Q(from_user=user) | Q(to_user=user))
-            friend = None
-            if friendship and friendship.status == "accepted":
-                if friendship.from_user == user:
-                    friend = friendship.to_user
-                if friendship.to_user == user:
-                    friend = friendship.from_user
-            return queryset.filter(Q(author=user) | Q(visibility="PUBLIC") | Q(visibility="FRIENDS", author=friend))
-
         return queryset.filter(visibility="PUBLIC")
 
 
