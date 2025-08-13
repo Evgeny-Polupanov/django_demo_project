@@ -2,15 +2,31 @@
   <div id="app">
     <nav>
       <router-link to="/">Главная</router-link> |
-      <router-link to="/login">Логин</router-link>
+      <router-link v-if="!isAuthenticated" to="/login">Логин</router-link>
+      <button v-if="isAuthenticated" @click="logout" style="float: right; margin-right: 20px;">Logout</button>  <!-- Кнопка в углу -->
     </nav>
     <router-view />
   </div>
 </template>
 
 <script>
+import { useAuthStore } from './stores/auth';
+import { computed } from 'vue';
+
 export default {
-  name: 'App'
+  name: 'App',
+  setup() {
+    const authStore = useAuthStore();
+    console.log(authStore.isAuthenticated);
+    const isAuthenticated = computed(() => {
+      console.log('Computed isAuthenticated:', authStore.isAuthenticated); // Для отладки
+      return authStore.isAuthenticated;
+    });
+    return {
+      isAuthenticated: isAuthenticated,
+      logout: authStore.logout  // Метод логаута
+    };
+  }
 };
 </script>
 
@@ -24,12 +40,14 @@ export default {
 nav {
   padding: 30px;
 }
-nav a {
-  font-weight: bold;
-  color: #2c3e50;
-  margin: 0 10px;
+button {
+  background-color: #f44336;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  cursor: pointer;
 }
-nav a.router-link-exact-active {
-  color: #42b983;
+button:hover {
+  background-color: #d32f2f;
 }
 </style>

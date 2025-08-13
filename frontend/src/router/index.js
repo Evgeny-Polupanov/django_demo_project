@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import AppHome from '../components/HomeView.vue';
 import AppLogin from '../components/LoginView.vue';
-import axios from 'axios';
+import { useAuthStore } from '@/stores/auth';
 
 const routes = [
   {
@@ -22,20 +22,17 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to, from, next) => {
+  const authStore = useAuthStore();
+  await authStore.checkAuth();
+
   if (to.path === '/login') {
     next();
     return;
   }
-  try {
-    const response = await axios.get('check-auth/');
-    const isAuthenticated = response.data.isAuthenticated;
-    if (isAuthenticated) {
-      next();
-    } else {
-      next('/login');
-    }
-  } catch (error) {
-    console.error('Auth check error:', error);
+
+  if (authStore.isAuthenticated) {
+    next();
+  } else {
     next('/login');
   }
 });

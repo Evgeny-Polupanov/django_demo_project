@@ -12,6 +12,7 @@
 
 <script>
 import axios from 'axios';
+import { useAuthStore } from '@/stores/auth';  // Добавьте
 
 export default {
   name: 'AppLogin',
@@ -25,22 +26,18 @@ export default {
   methods: {
     async login() {
       this.error = '';
+      const authStore = useAuthStore();  // Получаем store
       try {
         await axios.get('get-csrf/');
         const response = await axios.post('/users/login/', {
           username: this.username,
           password: this.password
         });
-        // Обработка успешного ответа
         if (response.status === 200) {
-          console.log('Login successful:', response.data.message);
+          authStore.isAuthenticated = true;  // Обновляем статус после успеха
           this.$router.push('/');
-        } else {
-          // Неожиданный статус (хотя сервер возвращает 200 или 400)
-          this.error = 'Unexpected response from server';
         }
       } catch (error) {
-        // Обработка ошибок (включая 400 от сервера)
         if (error.response && error.response.status === 400) {
           this.error = error.response.data.error || 'Invalid credentials';
         } else {
