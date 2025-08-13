@@ -11,10 +11,11 @@ class PostsFilterBackend(BaseFilterBackend):
         author = request.GET.getlist("author", None)
         if author:
             queryset = queryset.filter(author__in=author)
+
         tag = request.GET.getlist("tag", None)
         if tag:
             queryset = queryset.filter(tags__in=tag)
-        return queryset
+        return queryset.filter(visibility="PUBLIC")
 
 
 class IsAuthorOrReadOnly(permissions.BasePermission):

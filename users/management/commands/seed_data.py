@@ -15,6 +15,8 @@ class UserFactory(DjangoModelFactory):
 
     username = Sequence(lambda n: f"user_{n}")
     email = Sequence(lambda n: f"user_{n}@example.com")
+    first_name = Faker("first_name")
+    last_name = Faker("last_name")
     bio = Faker("text", max_nb_chars=200)
     date_of_birth = Faker("date_of_birth", minimum_age=18, maximum_age=80)
     password = Faker("password")

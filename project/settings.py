@@ -68,6 +68,7 @@ THIRD_PARTY_APPS = [
     "django_celery_beat",
     "django_filters",
     "django_extensions",
+    "corsheaders",
 ]
 
 LOCAL_APPS = [
@@ -81,14 +82,25 @@ LOCAL_APPS = [
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
-    "django.middleware.security.SecurityMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+CORS_ALLOW_ALL_ORIGINS = False  # Отключите, раз используем конкретный origin
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:8080",  # Явно укажите Vue dev-сервер
+]
+CORS_ALLOW_CREDENTIALS = True
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:8080",  # Добавьте для CSRF
+]
+CSRF_HEADER_NAME = "CSRF_COOKIE"
 
 ROOT_URLCONF = "project.urls"
 
@@ -230,6 +242,8 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
 # https://docs.celeryproject.org/en/latest/userguide/configuration.html#task-ignore-result
 CELERY_TASK_IGNORE_RESULT = True
+
+CELERY_ALWAYS_EAGER = True
 
 
 # channels
