@@ -28,12 +28,7 @@ pytest --cov --cov-report term --cov-config=coverage.ini
 # Frontend
 Первое создание проекта для фронта
 `npm install -g @vue/cli`
-Далее обновить npm предложенной командой до 11 версии
-`mkdir frontend && cd frontend`
-Создаем проект на Vue3
-`vue create .`
-Устанавливаем доп. пакеты
-`npm install axios vue-index`
+`npm install`
 
 Для dev:
 `npm run serve`
