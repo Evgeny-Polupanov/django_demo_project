@@ -10,7 +10,7 @@ export const useAuthStore = defineStore('auth', {
       try {
         const response = await axios.get('check-auth/');
         this.isAuthenticated = response.data.isAuthenticated;
-        console.log("Response recieved");
+        console.log("Response received");
         console.log(response.data.isAuthenticated);
       } catch (error) {
         this.isAuthenticated = false;

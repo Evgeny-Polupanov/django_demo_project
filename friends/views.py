@@ -66,3 +66,14 @@ class RejectFriendRequestView(generics.UpdateAPIView):
         instance.status = "rejected"
         instance.save()
         return Response({"detail": "Friend request rejected."}, status=status.HTTP_200_OK)
+
+
+class PendingFriendRequestListView(generics.ListAPIView):
+    """View to list all pending friend requests."""
+
+    serializer_class = FriendshipSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user.id
+        return Friendship.objects.filter(status="pending", to_user=user)
