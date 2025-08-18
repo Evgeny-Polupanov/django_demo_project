@@ -27,6 +27,5 @@ class UserService:
     def register(self, email, password):
         if self.repo.get_by_email(email):
             raise ValueError("User exists")
-        user = self.repo.create(email=email)
-        user.set_password(password)
+        user = self.repo.create(email=email, password=password)
         return user
