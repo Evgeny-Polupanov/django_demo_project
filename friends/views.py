@@ -5,6 +5,7 @@ from rest_framework.response import Response
 
 from .models import Friendship
 from .serializers import FriendRequestSerializer, FriendshipSerializer
+from .tasks import delete_old_friend_request
 
 
 class SendFriendRequestView(generics.CreateAPIView):
@@ -19,12 +20,16 @@ class SendFriendRequestView(generics.CreateAPIView):
             raise ValidationError("Cannot send request to yourself.")
         if Friendship.objects.filter(from_user=self.request.user, to_user=to_user).exists():
             raise ValidationError("Request already sent.")
-        Friendship.objects.create(from_user=self.request.user, to_user=to_user, status="pending")
+        return Friendship.objects.create(from_user=self.request.user, to_user=to_user, status="pending")
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
+        friend_request = self.perform_create(serializer)
+
+        deadline = 60 * 60 * 24 * 30
+        delete_old_friend_request(args=[friend_request.id], countdown=deadline)
+
         return Response({"detail": "Friend request sent."}, status=status.HTTP_201_CREATED)
 
 
