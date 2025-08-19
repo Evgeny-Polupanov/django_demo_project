@@ -95,10 +95,12 @@ MIDDLEWARE = [
 CORS_ALLOW_ALL_ORIGINS = False  # Отключите, раз используем конкретный origin
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:8080",  # Явно укажите Vue dev-сервер
+    "http://localhost:8081",
 ]
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8080",  # Добавьте для CSRF
+    "http://localhost:8081",
 ]
 CSRF_HEADER_NAME = "CSRF_COOKIE"
 

@@ -21,16 +21,22 @@ class PostsFilterBackend(BaseFilterBackend):
 
         user = request.user.id
         if user:
-            friendship = Friendship.objects.get(Q(from_user=user) | Q(to_user=user))
+            friendship = Friendship.objects.filter(
+                Q(from_user=user) | Q(to_user=user), status=Friendship.StatusChoices.ACCEPTED
+            ).first()
             friend = None
-            if friendship and friendship.status == "accepted":
+            if friendship:
                 if friendship.from_user == user:
                     friend = friendship.to_user
                 if friendship.to_user == user:
                     friend = friendship.from_user
-            return queryset.filter(Q(author=user) | Q(visibility="PUBLIC") | Q(visibility="FRIENDS", author=friend))
+            return queryset.filter(
+                Q(author=user)
+                | Q(visibility=Post.VisibilityTypes.PUBLIC)
+                | Q(visibility=Post.VisibilityTypes.FRIENDS, author=friend)
+            )
 
-        return queryset.filter(visibility="PUBLIC")
+        return queryset.filter(visibility=Post.VisibilityTypes.PUBLIC)
 
 
 class IsAuthorOrReadOnly(permissions.BasePermission):
