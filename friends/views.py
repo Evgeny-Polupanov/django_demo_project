@@ -19,13 +19,13 @@ class SendFriendRequestView(generics.CreateAPIView):
             raise ValidationError("Cannot send request to yourself.")
         if Friendship.objects.filter(from_user=self.request.user, to_user=to_user).exists():
             raise ValidationError("Request already sent.")
-        Friendship.objects.create(from_user=self.request.user, to_user=to_user, status="pending")
+        return Friendship.objects.create(from_user=self.request.user, to_user=to_user, status="pending")
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
-        return Response({"detail": "Friend request sent."}, status=status.HTTP_201_CREATED)
+        friend_request = self.perform_create(serializer)
+        return Response({"detail": "Friend request sent.", "request": friend_request}, status=status.HTTP_201_CREATED)
 
 
 class AcceptFriendRequestView(generics.UpdateAPIView):
