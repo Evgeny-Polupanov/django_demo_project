@@ -4,7 +4,7 @@ from datetime import timedelta
 from celery import shared_task
 from django.utils import timezone
 
-from celery_application import CeleryQueues
+from celery_application import CeleryQueues, app
 from notifications.models import Notification
 
 MAX_NOTIFICATIONS_AGE_DAYS = 30
@@ -32,3 +32,9 @@ def clean_old_notifications(self):
     logger.info(self)
     old_notifications.delete()
     return f"Deleted {count} old notifications."
+
+@app.task
+def delete_all_notifications(user_id):
+    """Delete all notifications for a user."""
+    notifications = Notification.objects.filter(user=user_id)
+    notifications.delete()
