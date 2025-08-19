@@ -1,12 +1,12 @@
 from datetime import timedelta
 
-from celery import app
+from celery import shared_task
 from django.utils import timezone
 
 from friends.models import Friendship
 
 
-@app.task
+@shared_task
 def delete_old_friend_requests():
     """Delete outdated friend requests."""
     requests = Friendship.objects.filter(

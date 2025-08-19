@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 from celery import Celery
 
@@ -17,6 +18,12 @@ app.conf.beat_schedule = {
         "task": "notifications.tasks.clean_old_notifications",
         "schedule": 30.0,
     },
+}
+app.conf.beat_schedule = {
+    "delete_old_friend_requests": {
+        "task": "friends.tasks.delete_old_friend_requests",
+        "schedule": timedelta(hours=12),
+    }
 }
 app.conf.timezone = "UTC"
 
