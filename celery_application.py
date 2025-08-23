@@ -11,6 +11,7 @@ app = Celery("project")
 class CeleryQueues:
     default = "celery"
     notifications = "notifications"
+    friends = "friends"
 
 
 app.conf.beat_schedule = {

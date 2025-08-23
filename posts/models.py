@@ -1,4 +1,6 @@
+from django.core.exceptions import ValidationError
 from django.db import models
+import re
 from django.utils.translation import gettext_lazy as _
 
 from users.models import CustomUser
@@ -18,6 +20,14 @@ class Tag(models.Model):
 
     def __str__(self):
         return self.tag
+
+
+BLACKLIST = [
+    "заработок",
+    "крипта",
+    "халява",
+    "выигрыш",
+]
 
 
 class Post(models.Model):
@@ -42,3 +52,9 @@ class Post(models.Model):
 
     def __str__(self):
         return f"Post by {self.author} at {self.created_at}"
+
+    def clean(self):
+        content = self.content
+        for word in BLACKLIST:
+            if word.lower() in content.lower():
+                raise ValidationError("Контент содержит запрещенные слова.")
