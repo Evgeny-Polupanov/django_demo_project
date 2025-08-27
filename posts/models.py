@@ -37,10 +37,17 @@ class Post(models.Model):
         PRIVATE = "PRIVATE"
         FRIENDS = "FRIENDS"
 
+
+    class Statuses(models.TextChoices):
+        NEW = "NEW"
+        CHECKED = "CHECKED"
+        BLOCKED = "BLOCKED"
+
     visibility = models.CharField(choices=VisibilityTypes, default=VisibilityTypes.PUBLIC)
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="posts")
     content = models.TextField(_("content"))
     tags = models.ManyToManyField(Tag, related_name="posts", blank=True)
+    status = models.CharField(choices=Statuses, default=Statuses.NEW)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
