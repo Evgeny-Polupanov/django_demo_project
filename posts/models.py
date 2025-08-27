@@ -1,6 +1,5 @@
 from django.core.exceptions import ValidationError
 from django.db import models
-import re
 from django.utils.translation import gettext_lazy as _
 
 from users.models import CustomUser
