@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from users.models import CustomUser
@@ -60,6 +63,10 @@ class Post(models.Model):
         return f"Post by {self.author} at {self.created_at}"
 
     def clean(self):
+        posts_rate_limit = 5
+        recent_posts_count = Post.objects.filter(created_at__gte=timezone.now() - timedelta(minutes=1)).count()
+        if recent_posts_count > posts_rate_limit:
+            raise ValidationError("Пользователь не может отправлять больше 5-ти постов в минуту.")
         content = self.content
         for word in BLACKLIST:
             if word.lower() in content.lower():
