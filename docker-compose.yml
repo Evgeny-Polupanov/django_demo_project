@@ -37,7 +37,7 @@ services:
 
   celery:
     build: .
-    command: celery -A project worker --loglevel=info
+    command:  celery -A celery_application worker -B -l DEBUG --scheduler django_celery_beat.schedulers:DatabaseScheduler
     volumes:
       - .:/app
     environment:
