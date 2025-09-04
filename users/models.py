@@ -14,6 +14,3 @@ class CustomUser(AbstractUser):
 
     def __str__(self) -> str:
         return self.username
-
-    def lower_rating(self):
-        self.antispam_rating -= 1

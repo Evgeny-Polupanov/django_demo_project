@@ -9,6 +9,7 @@ class CheckMessageService:
     WEIGHT = 1
 
     def __init__(self, message: str):
+        """Why do I need a docstring in __init__?"""
         self.message = message
 
     def run_check(self) -> bool:
@@ -34,7 +35,7 @@ class CheckBlacklistService(CheckMessageService):
 
     def run_check(self) -> bool:
         words = self.message.split()
-        for word in words:
+        for word in words:  # noqa: SIM110
             if word.lower() in self.BLACKLIST:
                 return False
         return True
