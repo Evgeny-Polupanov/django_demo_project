@@ -85,8 +85,40 @@ class CheckMessagesSimilarityService(CheckFullContextService):
 
 
 class CheckMessagesHiddenBlacklistWordsService(CheckFullContextService):
+    WEIGHT = 2
+
+    def normalize_masked_text(self, text: str) -> str:
+        substitutions = {
+            "@": "a",
+            "4": "a",
+            "3": "e",
+            "1": "i",
+            "!": "i",
+            "0": "o",
+            "5": "s",
+            "7": "t",
+            "$": "s",
+            "8": "b",
+        }
+        normalized = text.lower()
+        for char, replacement in substitutions.items():
+            normalized = normalized.replace(char, replacement)
+
+        return normalized
+
     def run_check(self):
-        pass
+        entities = self.objects
+        is_valid = True
+        blocked_entities = []
+        for entity in entities:
+            normalized = self.normalize_masked_text(entity.content)
+            if any(word in normalized for word in CheckBlacklistService.BLACKLIST):
+                if entity.status != self.model.Statuses.BLOCKED:
+                    entity.status = self.model.Statuses.BLOCKED
+                    blocked_entities.append(entity)
+                is_valid = False
+        entities.bulk_update(blocked_entities, fields=["status"])
+        return is_valid
 
 
 class CheckMessagesContainingURLsService(CheckFullContextService):
