@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 
 from django.utils import timezone
@@ -21,7 +22,11 @@ class CheckFullContextService:
 
     WEIGHT = 1
 
-    def run_check(self):
+    def __init__(self, user):
+        """The IDE keeps telling me to add docstrings to __init__."""
+        self.user = user
+
+    def run_check(self) -> bool:
         pass
 
 
@@ -46,5 +51,27 @@ class CheckRateLimitService(CheckFullContextService):
     PERIOD: timedelta = timedelta(minutes=1)
 
     def run_check(self):
-        count = self.model.objects.filter(created_at__gte=timezone.now() - self.PERIOD).count()
+        count = self.model.objects.filter(author=self.user, created_at__gte=timezone.now() - self.PERIOD).count()
         return count <= self.RATE_LIMIT
+
+
+class CheckMessagesSimilarityService(CheckFullContextService):
+    def run_check(self):
+        pass
+
+
+class CheckMessagesHiddenBlacklistWordsService(CheckFullContextService):
+    def run_check(self):
+        pass
+
+
+class CheckMessagesContainingURLsService(CheckFullContextService):
+    url_regex =\
+        r"^https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_+\.~#?&//=]*)$"
+
+    def run_check(self):
+        entities = self.model.objects.filter(author=self.user)
+        for entity in entities:  # noqa: SIM110
+            if re.match(self.url_regex, entity.content):
+                return False
+        return True

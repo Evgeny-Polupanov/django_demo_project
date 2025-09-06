@@ -1,6 +1,12 @@
 from django.contrib.auth import get_user_model
 
-from antispam.services import CheckBlacklistService, CheckRateLimitService
+from antispam.services import (
+    CheckBlacklistService,
+    CheckMessagesContainingURLsService,
+    CheckMessagesHiddenBlacklistWordsService,
+    CheckMessagesSimilarityService,
+    CheckRateLimitService,
+)
 
 
 class AntispamError(Exception):
@@ -13,6 +19,12 @@ class AntispamHandler:
     ]
     fast_full_context_checkers = [
         CheckRateLimitService,
+    ]
+
+    full_messages_checkers = [
+        CheckMessagesSimilarityService,
+        CheckMessagesHiddenBlacklistWordsService,
+        CheckMessagesContainingURLsService,
     ]
 
     def get_rating(self, checker):
@@ -30,7 +42,7 @@ class AntispamHandler:
                 checker_instance = checker(message)
                 rating_subtract += self.get_rating(checker_instance)
         for checker in self.fast_full_context_checkers:
-            checker_instance = checker()
+            checker_instance = checker(user)
             rating_subtract += self.get_rating(checker_instance)
         current_rating -= rating_subtract
         current_rating = max(current_rating, 0)
@@ -39,5 +51,16 @@ class AntispamHandler:
         if user.antispam_rating <= 0:
             raise AntispamError
 
-    def handle_full_checks(self, data):
-        pass
+    def handle_full_checks(self, user_id: int):
+        user = get_user_model().objects.get(id=user_id)
+        current_rating: int = user.antispam_rating
+        rating_subtract = 0
+        for checker in self.full_messages_checkers:
+            checker_instance = checker(user)
+            rating_subtract += self.get_rating(checker_instance)
+        current_rating -= rating_subtract
+        current_rating = max(current_rating, 0)
+        user.antispam_rating = current_rating
+        user.save()
+        if user.antispam_rating <= 0:
+            raise AntispamError

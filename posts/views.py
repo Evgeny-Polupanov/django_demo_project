@@ -4,7 +4,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.filters import BaseFilterBackend
 from rest_framework.response import Response
 
-from antispam.handlers import AntispamHandler, AntispamError
+from antispam.handlers import AntispamError, AntispamHandler
 from friends.models import Friendship
 
 from .models import Post
