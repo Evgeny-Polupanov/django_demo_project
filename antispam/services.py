@@ -24,7 +24,7 @@ class CheckFullContextService:
 
     def __init__(self, user):
         """The IDE keeps telling me to add docstrings to __init__."""
-        self.user = user
+        self.objects = self.model.objects.filter(author=user)
 
     def run_check(self) -> bool:
         pass
@@ -51,7 +51,7 @@ class CheckRateLimitService(CheckFullContextService):
     PERIOD: timedelta = timedelta(minutes=1)
 
     def run_check(self):
-        count = self.model.objects.filter(author=self.user, created_at__gte=timezone.now() - self.PERIOD).count()
+        count = self.objects.filter(created_at__gte=timezone.now() - self.PERIOD).count()
         return count <= self.RATE_LIMIT
 
 
@@ -70,8 +70,14 @@ class CheckMessagesContainingURLsService(CheckFullContextService):
         r"^https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_+\.~#?&//=]*)$"
 
     def run_check(self):
-        entities = self.model.objects.filter(author=self.user)
-        for entity in entities:  # noqa: SIM110
-            if re.match(self.url_regex, entity.content):
-                return False
-        return True
+        entities = self.objects
+        is_valid = True
+        blocked_entities = []
+        for entity in entities:
+            if re.match(self.url_regex, entity.content) is not None:
+                if entity.status != self.model.Statuses.BLOCKED:
+                    entity.status = self.model.Statuses.BLOCKED
+                    blocked_entities.append(entity)
+                is_valid = False
+        entities.bulk_update(blocked_entities, fields=["status"])
+        return is_valid
