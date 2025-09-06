@@ -33,7 +33,7 @@ class AntispamHandler:
             return 0
         return 1 * checker.WEIGHT
 
-    def handle_fast_checks(self, user_id: int, message: str | None):
+    def handle_fast_checks(self, user_id: int, message: str | None) -> bool:
         user = get_user_model().objects.get(id=user_id)
         current_rating: int = user.antispam_rating
         rating_subtract = 0
@@ -50,6 +50,7 @@ class AntispamHandler:
         user.save()
         if user.antispam_rating <= 0:
             raise AntispamError
+        return rating_subtract == 0
 
     def handle_full_checks(self, user_id: int):
         user = get_user_model().objects.get(id=user_id)
@@ -62,5 +63,3 @@ class AntispamHandler:
         current_rating = max(current_rating, 0)
         user.antispam_rating = current_rating
         user.save()
-        if user.antispam_rating <= 0:
-            raise AntispamError

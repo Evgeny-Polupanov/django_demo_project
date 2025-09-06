@@ -5,6 +5,7 @@ from rest_framework.filters import BaseFilterBackend
 from rest_framework.response import Response
 
 from antispam.handlers import AntispamError, AntispamHandler
+from antispam.tasks import antispam_full_check
 from friends.models import Friendship
 
 from .models import Post
@@ -62,7 +63,9 @@ class PostListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         content = serializer.validated_data["content"]
         try:
-            AntispamHandler().handle_fast_checks(self.request.user.id, content)
+            is_valid = AntispamHandler().handle_fast_checks(self.request.user.id, content)
+            if not is_valid:
+                antispam_full_check.delay(self.request.user.id)
         except AntispamError:
             raise ValidationError("Spam detected.")
         serializer.save(author=self.request.user)
