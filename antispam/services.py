@@ -56,8 +56,32 @@ class CheckRateLimitService(CheckFullContextService):
 
 
 class CheckMessagesSimilarityService(CheckFullContextService):
+    def jaccard_similarity(self, text1: str, text2: str) -> bool:
+        set1 = set(text1.lower().split())
+        set2 = set(text2.lower().split())
+
+        intersection = set1.intersection(set2)
+        union = set1.union(set2)
+
+        similarity = len(intersection) / len(union) if union else 0
+        threshold = 0.3
+
+        return similarity > threshold
+
     def run_check(self):
-        pass
+        entities = self.objects
+        is_valid = True
+        blocked_entities = []
+        for entity in entities:
+            other_entities = entities.exclude(id=entity.id)
+            for other_entity in other_entities:
+                if self.jaccard_similarity(entity.content, other_entity.content):
+                    if entity.status != self.model.Statuses.BLOCKED:
+                        entity.status = self.model.Statuses.BLOCKED
+                        blocked_entities.append(entity)
+                    is_valid = False
+        entities.bulk_update(blocked_entities, fields=["status"])
+        return is_valid
 
 
 class CheckMessagesHiddenBlacklistWordsService(CheckFullContextService):
