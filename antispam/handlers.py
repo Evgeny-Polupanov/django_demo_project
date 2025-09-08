@@ -7,6 +7,7 @@ from antispam.services import (
     CheckMessagesSimilarityService,
     CheckRateLimitService,
 )
+from antispam.signals import rating_changed
 
 
 class AntispamError(Exception):
@@ -48,8 +49,7 @@ class AntispamHandler:
         current_rating = max(current_rating, 0)
         user.antispam_rating = current_rating
         user.save()
-        if user.antispam_rating <= 0:
-            raise AntispamError
+        rating_changed.send(sender=self.__class__, user_id=user_id)
         return rating_subtract == 0
 
     def handle_full_checks(self, user_id: int):
@@ -63,3 +63,5 @@ class AntispamHandler:
         current_rating = max(current_rating, 0)
         user.antispam_rating = current_rating
         user.save()
+        rating_changed.send(sender=self.__class__, user_id=user_id)
+        return rating_subtract == 0

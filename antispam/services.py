@@ -1,6 +1,7 @@
 import re
 from datetime import timedelta
 
+from django.db.models import Q
 from django.utils import timezone
 
 from posts.models import Post
@@ -24,7 +25,7 @@ class CheckFullContextService:
 
     def __init__(self, user):
         """The IDE keeps telling me to add docstrings to __init__."""
-        self.objects = self.model.objects.filter(author=user)
+        self.objects = self.model.objects.filter(~Q(status=self.model.Statuses.BLOCKED) & Q(author=user))
 
     def run_check(self) -> bool:
         pass
@@ -76,9 +77,8 @@ class CheckMessagesSimilarityService(CheckFullContextService):
             other_entities = entities.exclude(id=entity.id)
             for other_entity in other_entities:
                 if self.jaccard_similarity(entity.content, other_entity.content):
-                    if entity.status != self.model.Statuses.BLOCKED:
-                        entity.status = self.model.Statuses.BLOCKED
-                        blocked_entities.append(entity)
+                    entity.status = self.model.Statuses.BLOCKED
+                    blocked_entities.append(entity)
                     is_valid = False
         entities.bulk_update(blocked_entities, fields=["status"])
         return is_valid
@@ -113,9 +113,8 @@ class CheckMessagesHiddenBlacklistWordsService(CheckFullContextService):
         for entity in entities:
             normalized = self.normalize_masked_text(entity.content)
             if any(word in normalized for word in CheckBlacklistService.BLACKLIST):
-                if entity.status != self.model.Statuses.BLOCKED:
-                    entity.status = self.model.Statuses.BLOCKED
-                    blocked_entities.append(entity)
+                entity.status = self.model.Statuses.BLOCKED
+                blocked_entities.append(entity)
                 is_valid = False
         entities.bulk_update(blocked_entities, fields=["status"])
         return is_valid
@@ -131,9 +130,8 @@ class CheckMessagesContainingURLsService(CheckFullContextService):
         blocked_entities = []
         for entity in entities:
             if re.match(self.url_regex, entity.content) is not None:
-                if entity.status != self.model.Statuses.BLOCKED:
-                    entity.status = self.model.Statuses.BLOCKED
-                    blocked_entities.append(entity)
+                entity.status = self.model.Statuses.BLOCKED
+                blocked_entities.append(entity)
                 is_valid = False
         entities.bulk_update(blocked_entities, fields=["status"])
         return is_valid

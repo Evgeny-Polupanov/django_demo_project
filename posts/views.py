@@ -62,13 +62,12 @@ class PostListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         content = serializer.validated_data["content"]
-        try:
-            is_valid = AntispamHandler().handle_fast_checks(self.request.user.id, content)
-            if not is_valid:
-                antispam_full_check.delay(self.request.user.id)
-        except AntispamError:
-            raise ValidationError("Spam detected.")
+        is_valid = AntispamHandler().handle_fast_checks(self.request.user.id, content)
+        if not is_valid:
+            antispam_full_check.delay(self.request.user.id)
+            return Response(status=status.HTTP_400_BAD_REQUEST)
         serializer.save(author=self.request.user)
+        return Response(status=status.HTTP_201_CREATED)
 
 
 class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
