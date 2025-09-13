@@ -1,10 +1,9 @@
 from django.db.models import Q
 from rest_framework import generics, permissions, status
-from rest_framework.exceptions import ValidationError
 from rest_framework.filters import BaseFilterBackend
 from rest_framework.response import Response
 
-from antispam.handlers import AntispamError, AntispamHandler
+from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
 from friends.models import Friendship
 
