@@ -60,7 +60,9 @@ class PostListCreateView(generics.ListCreateAPIView):
             return [permissions.IsAuthenticated(), IsNotBanned()]
         return super().get_permissions()
 
-    def perform_create(self, serializer):
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         content = serializer.validated_data["content"]
         is_valid = AntispamHandler().handle_fast_checks(self.request.user.id, content)
         if not is_valid:
