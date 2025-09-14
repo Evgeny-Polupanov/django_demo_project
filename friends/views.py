@@ -3,6 +3,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from users.permissions import IsNotBanned
+
 from .models import Friendship
 from .serializers import FriendRequestSerializer, FriendshipSerializer
 
@@ -11,7 +13,7 @@ class SendFriendRequestView(generics.CreateAPIView):
     """View to send a friend request."""
 
     serializer_class = FriendRequestSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotBanned]
 
     def perform_create(self, serializer):
         to_user = serializer.validated_data["to_user"]
@@ -33,7 +35,7 @@ class AcceptFriendRequestView(generics.UpdateAPIView):
 
     queryset = Friendship.objects.all()
     serializer_class = FriendshipSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotBanned]
 
     def get_object(self):
         obj = super().get_object()
@@ -53,7 +55,7 @@ class RejectFriendRequestView(generics.UpdateAPIView):
 
     queryset = Friendship.objects.all()
     serializer_class = FriendshipSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotBanned]
 
     def get_object(self):
         obj = super().get_object()
@@ -72,7 +74,7 @@ class PendingFriendRequestListView(generics.ListAPIView):
     """View to list all pending friend requests."""
 
     serializer_class = FriendshipSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotBanned]
 
     def get_queryset(self):
         user = self.request.user.id

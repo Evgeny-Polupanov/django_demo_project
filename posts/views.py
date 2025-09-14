@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
 from friends.models import Friendship
+from users.permissions import IsNotBanned
 
 from .models import Post
 from .serializers import PostSerializer
@@ -56,7 +57,7 @@ class PostListCreateView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == "POST":
-            return [permissions.IsAuthenticated()]
+            return [permissions.IsAuthenticated(), IsNotBanned()]
         return super().get_permissions()
 
     def perform_create(self, serializer):
@@ -76,7 +77,7 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_permissions(self):
         if self.request.method in ["PUT", "PATCH", "DELETE"]:
-            return [permissions.IsAuthenticated(), IsAuthorOrReadOnly()]
+            return [permissions.IsAuthenticated(), IsNotBanned(), IsAuthorOrReadOnly()]
         return super().get_permissions()
 
     def destroy(self, request, *args, **kwargs):
