@@ -19,3 +19,5 @@ drf-rw-serializers==1.1.1 # https://github.com/vintasoftware/drf-rw-serializers
 dj-rest-auth==7.0.1 # https://github.com/iMerica/dj-rest-auth
 
 psycopg[binary]==3.2.9 # https://github.com/psycopg/psycopg
+
+django-extensions==4.1 # https://github.com/django-extensions/django-extensions

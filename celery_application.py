@@ -12,6 +12,7 @@ class CeleryQueues:
     default = "celery"
     notifications = "notifications"
     friends = "friends"
+    antispam = "antispam"
 
 
 app.conf.beat_schedule = {

@@ -1,8 +1,11 @@
 from django.db.models import Q
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.filters import BaseFilterBackend
 from rest_framework.response import Response
 
+from antispam.handlers import AntispamError, AntispamHandler
+from antispam.tasks import antispam_full_check
 from friends.models import Friendship
 
 from .models import Post
@@ -58,7 +61,13 @@ class PostListCreateView(generics.ListCreateAPIView):
         return super().get_permissions()
 
     def perform_create(self, serializer):
+        content = serializer.validated_data["content"]
+        is_valid = AntispamHandler().handle_fast_checks(self.request.user.id, content)
+        if not is_valid:
+            antispam_full_check.delay(self.request.user.id)
+            return Response(status=status.HTTP_400_BAD_REQUEST)
         serializer.save(author=self.request.user)
+        return Response(status=status.HTTP_201_CREATED)
 
 
 class PostDetailView(generics.RetrieveUpdateDestroyAPIView):

@@ -1,6 +1,4 @@
-from django.core.exceptions import ValidationError
 from django.db import models
-import re
 from django.utils.translation import gettext_lazy as _
 
 from users.models import CustomUser
@@ -22,14 +20,6 @@ class Tag(models.Model):
         return self.tag
 
 
-BLACKLIST = [
-    "заработок",
-    "крипта",
-    "халява",
-    "выигрыш",
-]
-
-
 class Post(models.Model):
     """Модель для постов в мини-соцсети."""
 
@@ -38,10 +28,17 @@ class Post(models.Model):
         PRIVATE = "PRIVATE"
         FRIENDS = "FRIENDS"
 
+
+    class Statuses(models.TextChoices):
+        NEW = "NEW"
+        CHECKED = "CHECKED"
+        BLOCKED = "BLOCKED"
+
     visibility = models.CharField(choices=VisibilityTypes, default=VisibilityTypes.PUBLIC)
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="posts")
     content = models.TextField(_("content"))
     tags = models.ManyToManyField(Tag, related_name="posts", blank=True)
+    status = models.CharField(choices=Statuses, default=Statuses.NEW)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -52,9 +49,3 @@ class Post(models.Model):
 
     def __str__(self):
         return f"Post by {self.author} at {self.created_at}"
-
-    def clean(self):
-        content = self.content
-        for word in BLACKLIST:
-            if word.lower() in content.lower():
-                raise ValidationError("Контент содержит запрещенные слова.")
