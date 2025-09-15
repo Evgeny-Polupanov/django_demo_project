@@ -4,9 +4,9 @@ from rest_framework.filters import BaseFilterBackend
 from rest_framework.response import Response
 
 from antispam.handlers import AntispamHandler
-from antispam.tasks import antispam_full_check
 from friends.models import Friendship
 from users.permissions import IsNotBanned
+from .handlers import CreatePostHandler
 
 from .models import Post
 from .serializers import PostSerializer
@@ -64,11 +64,9 @@ class PostListCreateView(generics.ListCreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         content = serializer.validated_data["content"]
-        is_valid = AntispamHandler().handle_fast_checks(self.request.user.id, content)
-        if not is_valid:
-            antispam_full_check.delay(self.request.user.id)
-            return Response(status=status.HTTP_400_BAD_REQUEST)
-        serializer.save(author=self.request.user)
+        is_created, error_message = CreatePostHandler().handle(self.request.user, content)
+        if not is_created:
+            return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail":error_message})
         return Response(status=status.HTTP_201_CREATED)
 
 

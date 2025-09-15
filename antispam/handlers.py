@@ -8,7 +8,6 @@ from antispam.services import (
     CheckRateLimitService,
 )
 from antispam.signals import rating_changed
-from posts.signals import post_created
 
 
 class AntispamError(Exception):
@@ -51,8 +50,6 @@ class AntispamHandler:
         user.antispam_rating = current_rating
         user.save()
         rating_changed.send(sender=self.__class__, user_id=user_id)
-        if rating_subtract == 0:
-            post_created.send(sender=self.__class__, user_id=user_id)
         return rating_subtract == 0
 
     def handle_full_checks(self, user_id: int):
