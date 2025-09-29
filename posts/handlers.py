@@ -1,6 +1,7 @@
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
 from posts.models import Post
+from posts.services import create_post_service
 from posts.signals import post_created
 
 
@@ -13,6 +14,7 @@ class CreatePostHandler:
         try:
             Post(author=user, content=content).save()
             post_created.send(sender=CreatePostHandler, user_id=user.id)
+            create_post_service.send_notification(user.id, content)
         except Exception():
             return False, "Server error"
         return True, None
