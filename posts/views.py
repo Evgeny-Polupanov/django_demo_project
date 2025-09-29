@@ -1,12 +1,12 @@
 from django.db.models import Q
 from rest_framework import generics, permissions, status
-from rest_framework.exceptions import ValidationError
 from rest_framework.filters import BaseFilterBackend
 from rest_framework.response import Response
 
-from antispam.handlers import AntispamError, AntispamHandler
-from antispam.tasks import antispam_full_check
+from antispam.handlers import AntispamHandler
 from friends.models import Friendship
+from users.permissions import IsNotBanned
+from .handlers import CreatePostHandler
 
 from .models import Post
 from .serializers import PostSerializer
@@ -57,16 +57,16 @@ class PostListCreateView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == "POST":
-            return [permissions.IsAuthenticated()]
+            return [permissions.IsAuthenticated(), IsNotBanned()]
         return super().get_permissions()
 
-    def perform_create(self, serializer):
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         content = serializer.validated_data["content"]
-        is_valid = AntispamHandler().handle_fast_checks(self.request.user.id, content)
-        if not is_valid:
-            antispam_full_check.delay(self.request.user.id)
-            return Response(status=status.HTTP_400_BAD_REQUEST)
-        serializer.save(author=self.request.user)
+        is_created, error_message = CreatePostHandler().handle(self.request.user, content)
+        if not is_created:
+            return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail":error_message})
         return Response(status=status.HTTP_201_CREATED)
 
 
@@ -77,7 +77,7 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_permissions(self):
         if self.request.method in ["PUT", "PATCH", "DELETE"]:
-            return [permissions.IsAuthenticated(), IsAuthorOrReadOnly()]
+            return [permissions.IsAuthenticated(), IsNotBanned(), IsAuthorOrReadOnly()]
         return super().get_permissions()
 
     def destroy(self, request, *args, **kwargs):
