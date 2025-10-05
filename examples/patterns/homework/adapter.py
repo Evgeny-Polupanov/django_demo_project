@@ -1,5 +1,6 @@
+import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Protocol
 
 
@@ -14,7 +15,11 @@ class EmailMessage:
 
 class EmailSender(Protocol):
     def send(self, msg: EmailMessage) -> str:
-        return ""
+        pass
+
+
+class EmailError(Exception):
+    pass
 
 
 class SendboxClient:
@@ -41,6 +46,68 @@ class AmazonicSES:
         return "ses_789"
 
 
-class EmailAdapter:
-    def __init__(self, sender):
-        pass
+class SendboxClientAdapter:
+    def __init__(self, client: SendboxClient):
+        self.client = client
+
+    def send(self, msg: EmailMessage) -> str:
+        message = (
+            self.client.deliver(recipients=list(msg.to), subject=msg.subject, body_text=msg.text, body_html=msg.html))
+        if message["id"]:
+            return message["id"]
+        raise EmailError("Message error")
+
+
+class MailGunishAdapter:
+    success_code = 200
+
+    def __init__(self, client: MailGunish):
+        self.client = client
+
+    def send(self, msg: EmailMessage) -> str:
+        (code, message) = self.client.send_message(asdict(msg))
+        if code == self.success_code:
+            message_str = message["message"]
+            match = re.search(r"ID=([^&]+)", message_str)
+            return match.group(1)
+        raise EmailError("Message error")
+
+
+class AmazonicSESAdapter:
+    def __init__(self, client: AmazonicSES):
+        self.client = client
+
+    def send(self, msg: EmailMessage) -> str:
+        message_id = (
+            self.client.send_email
+            (destination=list(msg.to), content={key: value for key, value in asdict(msg).items() if key != "to"}))
+        if message_id:
+            return message_id
+        raise EmailError("Message error")
+
+
+class EmailService:
+    def __init__(self, sender: EmailSender):
+        self.sender = sender
+
+    def send(self, msg: EmailMessage) -> str:
+        return self.sender.send(msg)
+
+
+sendbox_service = SendboxClientAdapter(SendboxClient("api_key_1"))
+mail_gunish_service = MailGunishAdapter(MailGunish("domain_1", "token_1"))
+amazonic_ses_service = AmazonicSESAdapter(AmazonicSES(("user", "password")))
+
+sendbox_id = sendbox_service.send(
+    EmailMessage(["1", "2", "3"], "subject", "text", "html", {"header1": "1", "header2": "2"})
+)
+mail_gunish_id = mail_gunish_service.send(
+    EmailMessage(["1", "2", "3"], "subject", "text", "html", {"header1": "1", "header2": "2"})
+)
+amazonic_ses_id = amazonic_ses_service.send(
+    EmailMessage(["1", "2", "3"], "subject", "text", "html", {"header1": "1", "header2": "2"})
+)
+
+print(sendbox_id)
+print(mail_gunish_id)
+print(amazonic_ses_id)
