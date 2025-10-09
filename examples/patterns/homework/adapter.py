@@ -98,15 +98,11 @@ sendbox_service = SendboxClientAdapter(SendboxClient("api_key_1"))
 mail_gunish_service = MailGunishAdapter(MailGunish("domain_1", "token_1"))
 amazonic_ses_service = AmazonicSESAdapter(AmazonicSES(("user", "password")))
 
-sendbox_id = sendbox_service.send(
-    EmailMessage(["1", "2", "3"], "subject", "text", "html", {"header1": "1", "header2": "2"})
-)
-mail_gunish_id = mail_gunish_service.send(
-    EmailMessage(["1", "2", "3"], "subject", "text", "html", {"header1": "1", "header2": "2"})
-)
-amazonic_ses_id = amazonic_ses_service.send(
-    EmailMessage(["1", "2", "3"], "subject", "text", "html", {"header1": "1", "header2": "2"})
-)
+email = EmailMessage(["1", "2", "3"], "subject", "text", "html", {"header1": "1", "header2": "2"})
+
+sendbox_id = sendbox_service.send(email)
+mail_gunish_id = mail_gunish_service.send(email)
+amazonic_ses_id = amazonic_ses_service.send(email)
 
 print(sendbox_id)
 print(mail_gunish_id)
