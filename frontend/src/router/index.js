@@ -23,6 +23,11 @@ const routes = [
     component: UserSearchView
   },
   {
+    path: '/friends',
+    name: 'FriendsView',
+    component: UserSearchView
+  },
+  {
     path: '/users/:id',
     name: 'UserDetailView',
     component: UserDetailView
