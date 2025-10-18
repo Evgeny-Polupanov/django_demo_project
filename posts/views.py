@@ -24,19 +24,24 @@ class PostsFilterBackend(BaseFilterBackend):
 
         user = request.user.id
         if user:
-            friendship = Friendship.objects.filter(
-                Q(from_user=user) | Q(to_user=user), status=Friendship.StatusChoices.ACCEPTED
-            ).first()
-            friend = None
-            if friendship:
-                if friendship.from_user == user:
-                    friend = friendship.to_user
-                if friendship.to_user == user:
-                    friend = friendship.from_user
+            # Получаем всех друзей пользователя
+            friendships = Friendship.objects.filter(
+                Q(from_user=user) | Q(to_user=user),
+                status=Friendship.StatusChoices.ACCEPTED
+            )
+            
+            # Собираем ID всех друзей
+            friend_ids = []
+            for friendship in friendships:
+                if friendship.from_user_id == user:
+                    friend_ids.append(friendship.to_user_id)
+                else:
+                    friend_ids.append(friendship.from_user_id)
+            
             return queryset.filter(
-                Q(author=user)
-                | Q(visibility=Post.VisibilityTypes.PUBLIC)
-                | Q(visibility=Post.VisibilityTypes.FRIENDS, author=friend)
+                Q(author=user) |
+                Q(visibility=Post.VisibilityTypes.PUBLIC) |
+                Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friend_ids)
             )
 
         return queryset.filter(visibility=Post.VisibilityTypes.PUBLIC)
