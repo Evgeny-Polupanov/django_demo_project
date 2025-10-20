@@ -5,7 +5,7 @@ class UserService:
     """Плохая реализация - жестко связанная с другими сервисами"""
     def __init__(self):
         self.logged_in_users: List[int] = []
-        # Прямые ссылки на другие сервисы - нарушение принципов
+        # Прямые ссылки на другие сервисы
         self.post_service = None
         self.notification_service = None
         self.friend_service = None
@@ -84,7 +84,6 @@ class PostService:
 
 
 class NotificationService:
-    """Плохая реализация - простая, но жестко связанная"""
     def __init__(self):
         self.notifications: List[Dict] = []
     
@@ -104,7 +103,6 @@ class NotificationService:
 
 
 class FriendService:
-    """Плохая реализация - знает о других сервисах"""
     def __init__(self):
         self.friendships: Dict[int, List[int]] = {}
         self.pending_requests: Dict[int, List[int]] = {}
@@ -281,3 +279,5 @@ if __name__ == "__main__":
    - Сложно понять, как сервисы взаимодействуют друг с другом
    - Логика взаимодействия разбросана по разным классам
 """
+
+

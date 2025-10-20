@@ -338,3 +338,5 @@ SOLID принципы:
 - Dependency Inversion: компоненты зависят от абстракции Mediator
 - Interface Segregation: компоненты используют только нужные методы посредника
 """
+
+
