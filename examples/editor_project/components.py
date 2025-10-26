@@ -2,7 +2,8 @@ from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import QApplication, QHBoxLayout, QLabel, QMainWindow, QPushButton, QShortcut, QVBoxLayout, QWidget
 
 from examples.editor_project.base import CommandHistory, CommandInvoker
-from examples.editor_project.commands import CopyCommand, CutCommand, PasteCommand, UndoCommand
+from examples.editor_project.commands import CopyCommand, CutCommand, PasteCommand, UndoCommand, BoldCommand, \
+    ItalicCommand
 from examples.editor_project.editor import TextEditor
 
 
@@ -42,6 +43,8 @@ class MainWindow(QMainWindow):
         button_layout = QHBoxLayout()
 
         # Command buttons
+        self.bold_btn = QPushButton("Make bold (Ctrl+B)")
+        self.italic_btn = QPushButton("Make italic (Ctrl+I)")
         self.copy_btn = QPushButton("Copy (Ctrl+C)")
         self.cut_btn = QPushButton("Cut (Ctrl+X)")
         self.paste_btn = QPushButton("Paste (Ctrl+V)")
@@ -49,6 +52,8 @@ class MainWindow(QMainWindow):
         self.clear_btn = QPushButton("Clear History")
 
         # Connect button signals
+        self.bold_btn.clicked.connect(self.bold_text)
+        self.italic_btn.clicked.connect(self.italicize_text)
         self.copy_btn.clicked.connect(self.copy_text)
         self.cut_btn.clicked.connect(self.cut_text)
         self.paste_btn.clicked.connect(self.paste_text)
@@ -56,6 +61,8 @@ class MainWindow(QMainWindow):
         self.clear_btn.clicked.connect(self.clear_history)
 
         # Add buttons to layout
+        button_layout.addWidget(self.bold_btn)
+        button_layout.addWidget(self.italic_btn)
         button_layout.addWidget(self.copy_btn)
         button_layout.addWidget(self.cut_btn)
         button_layout.addWidget(self.paste_btn)
@@ -71,6 +78,14 @@ class MainWindow(QMainWindow):
 
     def setup_shortcuts(self):
         """Setup keyboard shortcuts"""
+        # Bold shortcut
+        bold_shortcut = QShortcut(QKeySequence.Bold, self)
+        bold_shortcut.activated.connect(self.bold_text)
+
+        # Italic shortcut
+        italic_shortcut = QShortcut(QKeySequence.Italic, self)
+        italic_shortcut.activated.connect(self.italicize_text)
+
         # Copy shortcut
         copy_shortcut = QShortcut(QKeySequence.Copy, self)
         copy_shortcut.activated.connect(self.copy_text)
@@ -86,6 +101,18 @@ class MainWindow(QMainWindow):
         # Undo shortcut
         undo_shortcut = QShortcut(QKeySequence.Undo, self)
         undo_shortcut.activated.connect(self.undo_last)
+
+    def bold_text(self):
+        """Execute bold command"""
+        command = BoldCommand(self.text_editor)
+        self.command_invoker.execute_command(command)
+        self.update_status("Text made bold")
+
+    def italicize_text(self):
+        """Execute bold command"""
+        command = ItalicCommand(self.text_editor)
+        self.command_invoker.execute_command(command)
+        self.update_status("Text made italic")
 
     def copy_text(self):
         """Execute copy command"""

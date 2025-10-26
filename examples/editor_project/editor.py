@@ -24,6 +24,9 @@ class TextEditor(QTextEdit):
         """Get currently selected text"""
         return self.textCursor().selectedText()
 
+    def set_selected_text(self):
+        """Set currently selected text"""
+
     def delete_selected_text(self):
         """Delete currently selected text"""
         cursor = self.textCursor()
