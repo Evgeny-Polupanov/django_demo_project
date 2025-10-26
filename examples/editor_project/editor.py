@@ -2,8 +2,6 @@ import sys
 
 from PyQt5.QtWidgets import QApplication, QTextEdit
 
-from examples.editor_project.components import MainWindow
-
 
 class TextEditor(QTextEdit):
     """Text editor widget that acts as command receiver"""
@@ -49,6 +47,7 @@ class TextEditor(QTextEdit):
 
 def main():
     """Main application entry point"""
+    from examples.editor_project.components import MainWindow
     app = QApplication(sys.argv)
 
     # Create and show main window
