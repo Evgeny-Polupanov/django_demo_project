@@ -48,6 +48,8 @@ DATABASES["default"]["ATOMIC_REQUESTS"] = True
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=300)
 
 REDIS_URL = env.str("REDIS_URL", default="redis://localhost:6379")
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+SESSION_CACHE_ALIAS = "default"
 
 # Application definition
 DJANGO_APPS = [
