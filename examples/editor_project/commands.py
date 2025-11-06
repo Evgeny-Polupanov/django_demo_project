@@ -3,7 +3,10 @@ from examples.editor_project.base import Command
 
 class BoldCommand(Command):
     """Make selected text bold"""
-    pass
+    def execute(self):
+        selected_text = self.receiver.get_selected_text()
+        if selected_text:
+            print(f"Bold {selected_text}")
 
 
 class ItalicCommand(Command):
@@ -11,7 +14,7 @@ class ItalicCommand(Command):
     def execute(self):
         selected_text = self.receiver.get_selected_text()
         if selected_text:
-            self.receiver.set_selected_text()
+            print(f"Italic {selected_text}")
 
 
 class CopyCommand(Command):
