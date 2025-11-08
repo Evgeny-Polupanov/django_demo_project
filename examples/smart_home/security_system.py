@@ -1,4 +1,7 @@
-class SecuritySystem:
+from examples.smart_home.mediator import Component
+
+
+class SecuritySystem(Component):
     def detect_motion(self):
         print("Motion detected")
 

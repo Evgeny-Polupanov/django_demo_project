@@ -1,4 +1,7 @@
-class LightController:
+from examples.smart_home.mediator import Component
+
+
+class LightController(Component):
     def turn_light_on(self):
         print("The light is turned on")
 
