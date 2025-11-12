@@ -87,6 +87,8 @@ lint.select = [
 # Ignore specific rules if they are too strict or not applicable (optional, but keeping minimal ignores for "more rules")
 lint.ignore = [
     "D106",    # Missing docstring in public nested class (if too verbose)
+    "D103",
+    "D107",
     "S101",    # Use of assert detected (useful in tests, but can ignore if needed)
     "RUF012",
     "D100",

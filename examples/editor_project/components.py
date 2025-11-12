@@ -2,8 +2,14 @@ from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import QApplication, QHBoxLayout, QLabel, QMainWindow, QPushButton, QShortcut, QVBoxLayout, QWidget
 
 from examples.editor_project.base import CommandHistory, CommandInvoker
-from examples.editor_project.commands import CopyCommand, CutCommand, PasteCommand, UndoCommand, BoldCommand, \
-    ItalicCommand
+from examples.editor_project.commands import (
+    BoldCommand,
+    CopyCommand,
+    CutCommand,
+    ItalicCommand,
+    PasteCommand,
+    UndoCommand,
+)
 from examples.editor_project.editor import TextEditor
 
 
