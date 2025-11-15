@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
-from examples.smart_home.base import Event, EventType
-from examples.smart_home.mediator import Component
+from examples.homework.smart_home.base import Event, EventType
+from examples.homework.smart_home.mediator import Component
 
 
 class LightController(Component):

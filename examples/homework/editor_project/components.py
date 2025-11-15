@@ -1,8 +1,8 @@
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import QApplication, QHBoxLayout, QLabel, QMainWindow, QPushButton, QShortcut, QVBoxLayout, QWidget
 
-from examples.editor_project.base import CommandHistory, CommandInvoker
-from examples.editor_project.commands import (
+from examples.homework.editor_project.base import CommandHistory, CommandInvoker
+from examples.homework.editor_project.commands import (
     BoldCommand,
     CopyCommand,
     CutCommand,
@@ -10,7 +10,7 @@ from examples.editor_project.commands import (
     PasteCommand,
     UndoCommand,
 )
-from examples.editor_project.editor import TextEditor
+from examples.homework.editor_project.editor import TextEditor
 
 
 class MainWindow(QMainWindow):

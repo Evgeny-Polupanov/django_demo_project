@@ -50,7 +50,7 @@ class TextEditor(QTextEdit):
 
 def main():
     """Main application entry point"""
-    from examples.editor_project.components import MainWindow
+    from examples.homework.editor_project.components import MainWindow
     app = QApplication(sys.argv)
 
     # Create and show main window

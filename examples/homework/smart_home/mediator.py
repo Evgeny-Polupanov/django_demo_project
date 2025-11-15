@@ -1,4 +1,4 @@
-from examples.smart_home.base import Component, ComponentRegistry, Event, EventType, Mediator
+from examples.homework.smart_home.base import Component, ComponentRegistry, Event, EventType, Mediator
 
 
 class SmartHomeMediator(Mediator):
@@ -25,7 +25,7 @@ class SmartHomeMediator(Mediator):
 
 
 def main():
-    from examples.smart_home.light_controller import LightController
+    from examples.homework.smart_home.light_controller import LightController
     mediator = SmartHomeMediator()
 
     light_controller = LightController(1)

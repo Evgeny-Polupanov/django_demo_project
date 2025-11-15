@@ -1,4 +1,4 @@
-from examples.editor_project.base import Command
+from examples.homework.editor_project.base import Command
 
 
 class BoldCommand(Command):
