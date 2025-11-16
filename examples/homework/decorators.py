@@ -1,3 +1,5 @@
+import functools
+import logging
 from collections.abc import Callable
 
 
@@ -47,12 +49,38 @@ class SomeClass:
     def goodbye(self):
         print("Goodbye!")
 
+# =============================================================================
+# 4. ПРОДВИНУТЫЕ ДЕКОРАТОРЫ
+# =============================================================================
+def logged(logger_name: str | None = None):
+    def decorator(func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            logger = logging.getLogger(logger_name or func.__module__)
+
+            logger.info(f"Вызов функции {func.__name__} с аргументами: {args}, {kwargs}")
+
+            try:
+                result = func(*args, **kwargs)
+                logger.info(f"Функция {func.__name__} успешно завершена")
+                return result
+            except Exception as e:
+                logger.error(f"Ошибка в функции {func.__name__}: {e}")
+                raise
+
+        return wrapper
+    return decorator
+
+@logged("logger")
+def adder(a: int, b: int, c: int):
+    return a + b + c
 
 def main():
     print(get_text("ABC"))
     print(get_number(2), get_number(3.5), get_number("3"))
     some_object = SomeClass()
     some_object.greeting()
+    print(adder(1, 2, 3))
 
 if __name__ == "__main__":
     main()
