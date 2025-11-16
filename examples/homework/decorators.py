@@ -1,5 +1,6 @@
 import functools
 import logging
+import time
 from collections.abc import Callable
 
 
@@ -75,12 +76,61 @@ def logged(logger_name: str | None = None):
 def adder(a: int, b: int, c: int):
     return a + b + c
 
+# =============================================================================
+# 5. ДЕКОРАТОРЫ С СОСТОЯНИЕМ
+# =============================================================================
+class StatefulDecorator:
+    def __init__(self, initial_state: any = None):
+        self.state = initial_state
+        self.call_count = 0
+
+    def __call__(self, func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            self.call_count += 1
+            print(f"Состояние декоратора: {self.state}, вызовов: {self.call_count}")
+
+            if self.state is None:
+                self.state = "Инициализирован"
+
+            return func(*args, **kwargs)
+
+        wrapper.get_state = lambda: self.state
+        wrapper.set_state = lambda new_state: setattr(self, "state", new_state)
+        wrapper.get_call_count = lambda: self.call_count
+
+        return wrapper
+
+@StatefulDecorator()
+def multiplier(a: int, b: int, c: int):
+    return a * b * c
+
+# =============================================================================
+# 6. ДЕКОРАТОРЫ ДЛЯ АСИНХРОННЫХ ФУНКЦИЙ
+# =============================================================================
+def async_timer(func):
+    @functools.wraps(func)
+    async def wrapper(*args, **kwargs):
+        start_time = time.time()
+        result = await func(*args, **kwargs)
+        end_time = time.time()
+
+        print(f"Асинхронная функция {func.__name__} выполнялась {end_time - start_time:.4f} секунд.")
+
+        return result
+    return wrapper
+
+@async_timer
+async def subtractor(a: int, b: int):
+    return a - b
+
 def main():
     print(get_text("ABC"))
     print(get_number(2), get_number(3.5), get_number("3"))
     some_object = SomeClass()
     some_object.greeting()
     print(adder(1, 2, 3))
+    print(multiplier(1, 2, 3))
 
 if __name__ == "__main__":
     main()
