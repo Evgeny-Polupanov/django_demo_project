@@ -13,7 +13,7 @@ def lowercase(func: Callable) -> Callable:
     return wrapper
 
 @lowercase
-def uppercase(text) -> str:
+def get_text(text) -> str:
     return text
 
 # =============================================================================
@@ -33,9 +33,26 @@ def raise_to_power_of(num: int):
 def get_number(num: float) -> int | float:
     return num
 
+# =============================================================================
+# 3. ДЕКОРАТОРЫ КЛАССОВ
+# =============================================================================
+def with_greeting(cls):
+    def greeting(*args, **kwargs):
+        print("Hello, world!")
+    cls.greeting = greeting
+    return cls
+
+@with_greeting
+class SomeClass:
+    def goodbye(self):
+        print("Goodbye!")
+
+
 def main():
-    print(uppercase("ABC"))
+    print(get_text("ABC"))
     print(get_number(2), get_number(3.5), get_number("3"))
+    some_object = SomeClass()
+    some_object.greeting()
 
 if __name__ == "__main__":
     main()
