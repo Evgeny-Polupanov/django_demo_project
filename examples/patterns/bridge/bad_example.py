@@ -162,7 +162,7 @@ class BlueSquare:
     def draw(self) -> str:
         area = self.calculate_area()
         perimeter = self.calculate_perimeter()
-        return f"Рисую синий квадрат в позиции ({self.position.x}, {self.position.y}) с площадью {area:.2f} и периметром {perimeter:.2f}")
+        return f"Рисую синий квадрат в позиции ({self.position.x}, {self.position.y}) с площадью {area:.2f} и периметром {perimeter:.2f}"
     
     def change_color(self, new_color: str) -> None:
         old_color = self.color
