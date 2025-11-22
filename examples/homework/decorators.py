@@ -124,6 +124,17 @@ def async_timer(func):
 async def subtractor(a: int, b: int):
     return a - b
 
+def print_str_result(func: Callable):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        result = func(*args, *kwargs)
+        print(result)
+    return wrapper
+
+@print_str_result
+def get_value():
+    return 3.14
+
 def main():
     print(get_text("ABC"))
     print(get_number(2), get_number(3.5), get_number("3"))
@@ -131,6 +142,7 @@ def main():
     some_object.greeting()
     print(adder(1, 2, 3))
     print(multiplier(1, 2, 3))
+    get_value()
 
 if __name__ == "__main__":
     main()
