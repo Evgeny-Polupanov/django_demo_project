@@ -1,15 +1,18 @@
+from collections.abc import Callable
+
+from examples.homework.smart_home.base import EventType, Event
 from examples.homework.smart_home.mediator import Component
 
 
 class SecuritySystem(Component):
-    def detect_motion(self):
+    def detect_motion(self, event: Event):
         print("Motion detected")
 
-    def send_notification(self, message):
-        print(f"Notification sent: {message}")
-
-    def send_sms(self, message):
-        print(f"SMS sent: {message}")
-
-    def record_video(self):
+    def start_alarm(self, event: Event):
+        print("SMS sent: Alarm!")
         print("Video recorded")
+
+    def get_supported_events(self) -> dict[EventType, Callable]:
+        return {
+            EventType.ALARM: self.start_alarm
+        }
