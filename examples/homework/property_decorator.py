@@ -15,29 +15,38 @@ class MyProperty:
         self.__doc__ = doc or (fget.__doc__ if fget else None)
 
     def __get__(self, obj: any, objtype: type | None = None) -> any:
-        pass
+        if self.fget is None:
+            raise AttributeError("Нет такого атрибута")
+        return self.fget(obj)
 
     def __set__(self, obj: any, value: any) -> None:
-        pass
+        if self.fset is None:
+            raise AttributeError("Нельзя изменить атрибут")
+        self.fset(obj, value)
 
     def __delete__(self, obj: any) -> None:
-        pass
-
-    def getter(self, fget: Callable) -> "MyProperty":
-        pass
+        if self.fdel is None:
+            raise AttributeError("Нельзя удалить атрибут")
 
     def setter(self, fset: Callable) -> "MyProperty":
-        pass
-
-    def deleter(self, fdel: Callable) -> "MyProperty":
-        pass
+        return MyProperty(self.fget, fset, self.fdel, self.__doc__)
 
 
 class MyClass:
+    _my_property = 3.14
+
     @MyProperty
-    def property(self):
-        return 3.14
+    def my_property(self):
+        return self._my_property
+
+    @my_property.setter
+    def my_property(self, value):
+        self._my_property = value
 
 
 my_object = MyClass()
-print(my_object.property)
+print(my_object.my_property)
+my_object.my_property = 777
+print(my_object.my_property)
+
+MyProperty()
