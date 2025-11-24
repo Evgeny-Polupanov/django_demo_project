@@ -1,4 +1,4 @@
-from examples.smart_home.base import Component, ComponentRegistry, Event, EventType, Mediator
+from examples.homework.smart_home.base import Component, ComponentRegistry, Event, EventType, Mediator
 
 
 class SmartHomeMediator(Mediator):
@@ -25,19 +25,23 @@ class SmartHomeMediator(Mediator):
 
 
 def main():
-    from examples.smart_home.light_controller import LightController
+    from examples.homework.smart_home.light_controller import LightController
+    from examples.homework.smart_home.music_system import MusicSystem
+    from examples.homework.smart_home.security_system import SecuritySystem
+
     mediator = SmartHomeMediator()
 
     light_controller = LightController(1)
     mediator.register_component("light", light_controller)
     mediator.notify(event=Event(EventType.MOTION, sender_id=1, data={}))
 
-    # thermostat = Thermostat(mediator, 1)
-    # security_system = SecuritySystem(mediator, 1)
-    # music_system = MusicSystem(mediator, 1)
-    # window_controller = WindowController(mediator, 1)
-    #
-    # mediator.set_components(light_controller, thermostat, security_system, music_system, window_controller)
+    music_system = MusicSystem(1)
+    mediator.register_component("music", music_system)
+    mediator.notify(event=Event(EventType.MOVIE_THEATER, sender_id=1, data={}))
+
+    security_system = SecuritySystem(1)
+    mediator.register_component("security", security_system)
+    mediator.notify(event=Event(EventType.ALARM, sender_id=1, data={}))
 
 if __name__ == "__main__":
     main()

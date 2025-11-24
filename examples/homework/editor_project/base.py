@@ -52,7 +52,7 @@ class CommandInvoker:
 
     def execute_command(self, command: Command):
         """Execute command and add to history"""
-        from examples.editor_project.commands import UndoCommand
+        from examples.homework.editor_project.commands import UndoCommand
         command.execute()
         # Don't add undo commands to history
         if not isinstance(command, UndoCommand):

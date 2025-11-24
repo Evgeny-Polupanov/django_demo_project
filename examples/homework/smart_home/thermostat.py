@@ -1,4 +1,4 @@
-from examples.smart_home.mediator import Component
+from examples.homework.smart_home.mediator import Component
 
 
 class Thermostat(Component):
