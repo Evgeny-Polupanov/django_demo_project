@@ -1,15 +1,17 @@
 from django.db.models import Q
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.filters import BaseFilterBackend
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from antispam.handlers import AntispamHandler
 from friends.models import Friendship
 from users.permissions import IsNotBanned
-from .handlers import CreatePostHandler
 
-from .models import Post
-from .serializers import PostSerializer
+from .handlers import CreatePostHandler
+from .models import Post, Reaction, ReactionConnection
+from .serializers import PostSerializer, ReactionSerializer, PostReactionSerializer
+from django.shortcuts import get_object_or_404
 
 
 class PostsFilterBackend(BaseFilterBackend):
@@ -29,7 +31,7 @@ class PostsFilterBackend(BaseFilterBackend):
                 Q(from_user=user) | Q(to_user=user),
                 status=Friendship.StatusChoices.ACCEPTED
             )
-            
+
             # Собираем ID всех друзей
             friend_ids = []
             for friendship in friendships:
@@ -37,7 +39,7 @@ class PostsFilterBackend(BaseFilterBackend):
                     friend_ids.append(friendship.to_user_id)
                 else:
                     friend_ids.append(friendship.from_user_id)
-            
+
             return queryset.filter(
                 Q(author=user) |
                 Q(visibility=Post.VisibilityTypes.PUBLIC) |
@@ -89,3 +91,27 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
         instance = self.get_object()
         self.perform_destroy(instance)
         return Response({"detail": "Post deleted."}, status=status.HTTP_204_NO_CONTENT)
+
+
+class ReactionView(APIView):
+    permissions = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        serializer = ReactionSerializer(Reaction.objects.all(), many=True)
+        return Response(serializer.data)
+
+    @extend_schema(request=PostReactionSerializer)
+    def post(self, request):
+        serializer = PostReactionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        post_id, reaction_id = serializer.validated_data["post_id"], serializer.validated_data["reaction_id"]
+
+        post = get_object_or_404(Post, pk=post_id)
+        reaction = get_object_or_404(Reaction, pk=reaction_id)
+        reaction_connection = ReactionConnection.objects.filter(post=post, reaction=reaction, user=request.user)
+        if reaction_connection.exists():
+            reaction_connection.first().delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        reaction = ReactionConnection.objects.create(post_id=post_id, reaction_id=reaction_id, user_id=request.user.id)
+        reaction.save()
+        return Response({"post_id": post_id, "reaction_id": reaction_id})

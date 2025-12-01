@@ -20,6 +20,20 @@ class Tag(models.Model):
         return self.tag
 
 
+class Reaction(models.Model):
+    """Модель реакции на пост."""
+
+    emoji = models.CharField(max_length=10, unique=True)
+
+    class Meta:
+        verbose_name = "reaction"
+        verbose_name_plural = "reactions"
+
+    def __str__(self):
+        return self.emoji
+
+
+
 class Post(models.Model):
     """Модель для постов в мини-соцсети."""
 
@@ -49,3 +63,20 @@ class Post(models.Model):
 
     def __str__(self):
         return f"Post by {self.author} at {self.created_at}"
+
+
+class ReactionConnection(models.Model):
+    """Модель связи реакции с постом."""
+
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="reactions")
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="reactions")
+    reaction = models.ForeignKey(Reaction, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "reaction_connection"
+        verbose_name_plural = "reaction_connections"
+        unique_together = ("post", "user")
+
+    def __str__(self):
+        return f"Reaction connection by {self.user} to {self.post}"
