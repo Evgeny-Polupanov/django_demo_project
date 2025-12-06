@@ -1,4 +1,5 @@
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.filters import BaseFilterBackend
@@ -10,8 +11,7 @@ from users.permissions import IsNotBanned
 
 from .handlers import CreatePostHandler
 from .models import Post, Reaction, ReactionConnection
-from .serializers import PostSerializer, ReactionSerializer, PostReactionSerializer
-from django.shortcuts import get_object_or_404
+from .serializers import PostReactionSerializer, PostSerializer, ReactionSerializer
 
 
 class PostsFilterBackend(BaseFilterBackend):

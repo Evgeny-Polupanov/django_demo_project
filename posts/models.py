@@ -33,7 +33,6 @@ class Reaction(models.Model):
         return self.emoji
 
 
-
 class Post(models.Model):
     """Модель для постов в мини-соцсети."""
 
