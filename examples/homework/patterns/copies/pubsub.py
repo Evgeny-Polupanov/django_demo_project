@@ -111,3 +111,112 @@ class AsynchronousEventBus(EventBus):
     def stop(self) -> None:
         self._running = False
         self._worker_thread.join()
+
+
+class OrderService:
+    def __init__(self, event_bus: EventBus):
+        self._event_bus = event_bus
+        self.orders: dict[str, dict] = {}
+        print("An order service initialized")
+
+    def create_order(self, order_data: dict) -> str:
+        order_id = f"ORD-{len(self.orders) + 1}"
+        order = {
+            "id": order_id,
+            "customer_id": order_data["customer_id"],
+            "customer_email": order_data["customer_email"],
+            "items": order_data["items"],
+            "total_amount": order_data["total_amount"],
+            "status": "created",
+            "created_at": datetime.now(),
+        }
+        self.orders[order_id] = order
+        print(f"An order with id {order_id} was created")
+
+        event = Event(
+            event_type="order_created",
+            data=order,
+            timestamp=datetime.now(),
+            source="OrderService",
+        )
+        self._event_bus.publish(event)
+
+        return order_id
+
+    def confirm_order(self, order_id: str) -> bool:
+        if order_id not in self.orders:
+            print(f"An order with id {order_id} was not found")
+            return False
+
+        self.orders[order_id]["status"] = "confirmed"
+        print(f"An order with id {order_id} was confirmed")
+
+        event = Event(
+            event_type="order_confirmed",
+            data=self.orders[order_id],
+            timestamp=datetime.now(),
+            source="OrderService",
+        )
+        self._event_bus.publish(event)
+
+        return True
+
+    def cancel_order(self, order_id: str, reason: str) -> bool:
+        if order_id not in self.orders:
+            print(f"An order with id {order_id} was not found")
+            return False
+
+        self.orders[order_id]["status"] = "cancelled"
+        self.orders[order_id]["cancellation_reason"] = reason
+        print(f"An order with id {order_id} was canceled. The reason is '{reason}'")
+
+        event = Event(
+            event_type="order_cancelled",
+            data=self.orders[order_id],
+            timestamp=datetime.now(),
+            source="OrderService",
+        )
+        self._event_bus.publish(event)
+
+        return True
+
+
+class NotificationService:
+    def __init__(self):
+        print("A notification service initialized")
+
+    def handle_order_created(self, event: Event) -> None:
+        order = event.data
+        print(f"An order with id {order['id']} was sent to {order["customer_email"]}")
+
+    def handle_order_confirmed(self, event: Event) -> None:
+        order = event.data
+        print(f"An order with id {order['id']} was confirmed for user {order["customer_email"]}.")
+
+    def handle_order_canceled(self, event: Event) -> None:
+        order = event.data
+        print(f"Sent a message to {order['customer_email']} that order {order['id']} was cancelled.")
+
+
+def main():
+    event_bus = SynchronousEventBus()
+
+    order_service = OrderService(event_bus)
+    notification_service = NotificationService()
+
+    event_bus.subscribe("order_created", notification_service.handle_order_created)
+    event_bus.subscribe("order_confirmed", notification_service.handle_order_confirmed)
+    event_bus.subscribe("order_canceled", notification_service.handle_order_canceled)
+
+    order_id = order_service.create_order({
+        "customer_id": 123,
+        "customer_email": "jack@test.com",
+        "items": ["laptop", "mouse"],
+        "total_amount": 1500,
+    })
+
+    order_service.confirm_order(order_id)
+    order_service.cancel_order(order_id, "The client changed their mind")
+
+if __name__ == "__main__":
+    main()
