@@ -1,8 +1,8 @@
 import csv
 import json
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from datetime import datetime
-from typing import Iterable
 
 Order = dict
 
@@ -56,7 +56,7 @@ class JsonlWriter(Writer):
         self._fields = fields
 
     def write_row(self, row: list[str]) -> None:
-        obj = {name: value for name, value in zip(self._fields, row)}
+        obj = {name: value for name, value in zip(self._fields, row, strict=False)}
         self._f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
     def close(self) -> None:
