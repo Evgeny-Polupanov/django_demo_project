@@ -12,6 +12,7 @@ from users.permissions import IsNotBanned
 from .handlers import CreatePostHandler
 from .models import Post, Reaction, ReactionConnection
 from .serializers import PostReactionSerializer, PostSerializer, ReactionSerializer
+from .services import ReactionService, VisibilityError
 
 
 class PostsFilterBackend(BaseFilterBackend):
@@ -108,10 +109,14 @@ class ReactionView(APIView):
 
         post = get_object_or_404(Post, pk=post_id)
         reaction = get_object_or_404(Reaction, pk=reaction_id)
-        reaction_connection = ReactionConnection.objects.filter(post=post, reaction=reaction, user=request.user)
-        if reaction_connection.exists():
-            reaction_connection.first().delete()
+
+        reaction_service = ReactionService(request.user)
+        try:
+            reaction_connection = reaction_service.toggle_reaction(post=post, reaction=reaction)
+        except VisibilityError:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        if reaction_connection is None:
             return Response(status=status.HTTP_204_NO_CONTENT)
-        reaction = ReactionConnection.objects.create(post_id=post_id, reaction_id=reaction_id, user_id=request.user.id)
-        reaction.save()
-        return Response({"post_id": post_id, "reaction_id": reaction_id})
+
+        return Response({"post_id": post_id, "reaction_id": reaction_id, "reaction_connection": reaction_connection.pk})
