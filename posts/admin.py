@@ -5,7 +5,7 @@ from .models import Post, Tag, Reaction
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_display = ["author", "content_preview", "created_at", "updated_at"]
+    list_display = ["id", "author", "content_preview", "created_at", "updated_at"]
     list_filter = ["created_at", "updated_at", "author"]
     search_fields = ["content", "author__username", "author__email"]
     ordering = ["-created_at"]

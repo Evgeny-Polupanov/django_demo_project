@@ -66,17 +66,8 @@ class ReactionService:
     def toggle_reaction(self, post: Post, reaction: Reaction):
         self._validate_visibility(post)
 
-        reaction_context = ReactionContext(self.user, post)
-        result = reaction_context.toggle_reaction(reaction.pk)
-
-        reaction_connection = ReactionConnection.objects.filter(post=post, reaction=reaction, user=self.user)
-        if reaction_connection.exists():
-            reaction_connection.first().delete()
-            return None
-        reaction = ReactionConnection.objects.create(post_id=post.pk, reaction_id=reaction.pk, user_id=self.user.pk)
-
-        reaction.save()
-        return reaction
+        reaction_context = ReactionContext(self.user, post, reaction)
+        return reaction_context.toggle_reaction(reaction.pk)
 
 
 bus = PostsEventBus()
