@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 from django.contrib.auth import get_user_model
 
-from posts.models import Post, ReactionConnection, Reaction
+from posts.models import Post, Reaction, ReactionConnection
 
 User = get_user_model()
 
@@ -19,9 +19,6 @@ class ReactionState(ABC):
 
 class NoReactionState(ReactionState):
     def toggle_reaction(self, reaction_id: int):
-        prev_connections = (ReactionConnection.objects.filter(user_id=self._user.pk, post_id=self._post.pk))
-        for prev_connection in prev_connections:
-            prev_connection.delete()
         connection = ReactionConnection.objects.create(
             reaction_id=reaction_id,
             user_id=self._user.pk,
@@ -33,11 +30,20 @@ class NoReactionState(ReactionState):
 
 class SingleReactionState(ReactionState):
     def toggle_reaction(self, reaction_id: int):
-        connection = (ReactionConnection.objects.filter(reaction_id=reaction_id, user_id=self._user.pk,
-                                                        post_id=self._post.pk).first())
-        if connection:
+        connection = ReactionConnection.objects.filter(
+            user_id=self._user.pk, post_id=self._post.pk
+        ).first()
+        if connection and connection.reaction_id == reaction_id:
             connection.delete()
-        return connection
+            return None
+        connection.delete()
+        new_connection = ReactionConnection.objects.create(
+            reaction_id=reaction_id,
+            user_id=self._user.pk,
+            post_id=self._post.pk,
+        )
+        new_connection.save()
+        return new_connection
 
 
 class ReactionContext:
@@ -51,7 +57,6 @@ class ReactionContext:
         reaction_connection = ReactionConnection.objects.filter(
             user_id=self.user.pk,
             post_id=self.post.pk,
-            reaction_id=self.reaction.pk,
         ).exists()
         if reaction_connection:
             return SingleReactionState(self.user, self.post)
