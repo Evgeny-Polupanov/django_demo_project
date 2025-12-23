@@ -3,6 +3,7 @@ from collections.abc import Callable
 
 from django.contrib.auth import get_user_model
 from django.db import models
+from django.db.models import Q, QuerySet
 
 from friends.models import Friendship
 from posts.models import Post, Reaction, ReactionConnection
@@ -89,6 +90,19 @@ class ReactionService:
                             "count": 1,
                         })
         return reaction_connections_dict
+
+
+class NewsFeedService:
+    def __init__(self, user: User):
+        self.user = user
+
+    def get_visible_posts(self) -> QuerySet[Post]:
+        if self.user.is_anonymous:
+            return Post.objects.filter(visibility=Post.VisibilityTypes.PUBLIC)
+        visible_posts = Post.objects.filter(
+            Q(author=self.user) | Q(visibility=Post.VisibilityTypes.PUBLIC), status=Post.Statuses.CHECKED
+        )
+        return visible_posts
 
 
 bus = PostsEventBus()

@@ -18,3 +18,7 @@ class CreatePostHandler:
         except Exception():
             return False, "Server error"
         return True, None
+
+
+class GetPostsHandler:
+    pass
