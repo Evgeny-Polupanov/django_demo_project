@@ -10,7 +10,7 @@ from friends.models import Friendship
 from users.permissions import IsNotBanned
 
 from .handlers import CreatePostHandler
-from .models import Post, Reaction, ReactionConnection
+from .models import Post, Reaction
 from .serializers import PostReactionSerializer, PostSerializer, ReactionSerializer
 from .services import ReactionService, VisibilityError
 
@@ -29,8 +29,7 @@ class PostsFilterBackend(BaseFilterBackend):
         if user:
             # Получаем всех друзей пользователя
             friendships = Friendship.objects.filter(
-                Q(from_user=user) | Q(to_user=user),
-                status=Friendship.StatusChoices.ACCEPTED
+                Q(from_user=user) | Q(to_user=user), status=Friendship.StatusChoices.ACCEPTED
             )
 
             # Собираем ID всех друзей
@@ -42,9 +41,9 @@ class PostsFilterBackend(BaseFilterBackend):
                     friend_ids.append(friendship.from_user_id)
 
             return queryset.filter(
-                Q(author=user) |
-                Q(visibility=Post.VisibilityTypes.PUBLIC) |
-                Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friend_ids)
+                Q(author=user)
+                | Q(visibility=Post.VisibilityTypes.PUBLIC)
+                | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friend_ids)
             )
 
         return queryset.filter(visibility=Post.VisibilityTypes.PUBLIC)
@@ -74,8 +73,24 @@ class PostListCreateView(generics.ListCreateAPIView):
         content = serializer.validated_data["content"]
         is_created, error_message = CreatePostHandler().handle(self.request.user, content)
         if not is_created:
-            return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail":error_message})
+            return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail": error_message})
         return Response(status=status.HTTP_201_CREATED)
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            data = serializer.data
+            post_ids = [item["id"] for item in data]
+            posts_reactions = ReactionService.get_reactions_by_post_ids(post_ids)
+            for post in data:
+                post["reactions"] = posts_reactions[post["id"]]
+            return self.get_paginated_response(data)
+
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
 
 class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -100,6 +115,10 @@ class ReactionView(APIView):
     def get(self, request):
         serializer = ReactionSerializer(Reaction.objects.all(), many=True)
         return Response(serializer.data)
+
+
+class ReactionConnectionView(APIView):
+    permissions = [permissions.IsAuthenticated]
 
     @extend_schema(request=PostReactionSerializer)
     def post(self, request):

@@ -69,6 +69,27 @@ class ReactionService:
         reaction_context = ReactionContext(self.user, post, reaction)
         return reaction_context.toggle_reaction(reaction.pk)
 
+    @staticmethod
+    def get_reactions_by_post_ids(ids: list[int]) -> dict[int, list[dict[str, int]]]:
+        reaction_connections = ReactionConnection.objects.filter(post__in=ids)
+        reaction_connections_dict = {}
+        for post_id in ids:
+            reaction_connections_dict[post_id] = []
+            for rc in reaction_connections:
+                if rc.post_id == post_id:
+                    rc_item = next(
+                        (item for item in reaction_connections_dict[post_id] if item["reaction_id"] == rc.reaction_id),
+                        None,
+                    )
+                    if rc_item:
+                        rc_item["count"] += 1
+                    else:
+                        reaction_connections_dict[post_id].append({
+                            "reaction_id": rc.reaction_id,
+                            "count": 1,
+                        })
+        return reaction_connections_dict
+
 
 bus = PostsEventBus()
 create_post_service = CreatePostService(bus)
