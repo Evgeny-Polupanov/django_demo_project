@@ -4,6 +4,7 @@ from collections.abc import Callable
 from django.contrib.auth import get_user_model
 from django.db import models
 from django.db.models import Q, QuerySet
+from django.http import HttpRequest
 
 from friends.models import Friendship
 from posts.models import Post, Reaction, ReactionConnection
@@ -85,24 +86,51 @@ class ReactionService:
                     if rc_item:
                         rc_item["count"] += 1
                     else:
-                        reaction_connections_dict[post_id].append({
-                            "reaction_id": rc.reaction_id,
-                            "count": 1,
-                        })
+                        reaction_connections_dict[post_id].append(
+                            {
+                                "reaction_id": rc.reaction_id,
+                                "count": 1,
+                            }
+                        )
         return reaction_connections_dict
 
 
 class NewsFeedService:
-    def __init__(self, user: User):
+    def __init__(self, user: User, request: HttpRequest, queryset: QuerySet[Post]):
         self.user = user
+        self.request = request
+        self.queryset = queryset
 
     def get_visible_posts(self) -> QuerySet[Post]:
+        queryset = self.queryset
+
+        author = self.request.GET.getlist("author", None)
+        if author:
+            queryset = queryset.filter(author__in=author)
+
+        tag = self.request.GET.getlist("tag", None)
+        if tag:
+            queryset = queryset.filter(tags__in=tag)
+
         if self.user.is_anonymous:
-            return Post.objects.filter(visibility=Post.VisibilityTypes.PUBLIC)
-        visible_posts = Post.objects.filter(
-            Q(author=self.user) | Q(visibility=Post.VisibilityTypes.PUBLIC), status=Post.Statuses.CHECKED
+            return queryset.filter(visibility=Post.VisibilityTypes.PUBLIC, status=Post.Statuses.CHECKED)
+
+        friendships = Friendship.objects.filter(
+            Q(from_user=self.user) | Q(to_user=self.user), status=Friendship.StatusChoices.ACCEPTED
         )
-        return visible_posts
+        friend_ids = []
+        for friendship in friendships:
+            if friendship.from_user.id == self.user.id:
+                friend_ids.append(friendship.to_user_id)
+            else:
+                friend_ids.append(friendship.from_user_id)
+
+        return queryset.filter(
+            Q(author=self.user)
+            | Q(visibility=Post.VisibilityTypes.PUBLIC)
+            | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friend_ids),
+            status=Post.Statuses.CHECKED,
+        )
 
 
 bus = PostsEventBus()

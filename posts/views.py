@@ -9,44 +9,10 @@ from rest_framework.views import APIView
 from friends.models import Friendship
 from users.permissions import IsNotBanned
 
-from .handlers import CreatePostHandler
+from .handlers import CreatePostHandler, GetPostsHandler
 from .models import Post, Reaction
 from .serializers import PostReactionSerializer, PostSerializer, ReactionSerializer
 from .services import ReactionService, VisibilityError
-
-
-class PostsFilterBackend(BaseFilterBackend):
-    def filter_queryset(self, request, queryset, view):
-        author = request.GET.getlist("author", None)
-        if author:
-            queryset = queryset.filter(author__in=author)
-
-        tag = request.GET.getlist("tag", None)
-        if tag:
-            queryset = queryset.filter(tags__in=tag)
-
-        user = request.user.id
-        if user:
-            # Получаем всех друзей пользователя
-            friendships = Friendship.objects.filter(
-                Q(from_user=user) | Q(to_user=user), status=Friendship.StatusChoices.ACCEPTED
-            )
-
-            # Собираем ID всех друзей
-            friend_ids = []
-            for friendship in friendships:
-                if friendship.from_user_id == user:
-                    friend_ids.append(friendship.to_user_id)
-                else:
-                    friend_ids.append(friendship.from_user_id)
-
-            return queryset.filter(
-                Q(author=user)
-                | Q(visibility=Post.VisibilityTypes.PUBLIC)
-                | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friend_ids)
-            )
-
-        return queryset.filter(visibility=Post.VisibilityTypes.PUBLIC)
 
 
 class IsAuthorOrReadOnly(permissions.BasePermission):
@@ -60,7 +26,6 @@ class PostListCreateView(generics.ListCreateAPIView):
     queryset = Post.objects.all()
     serializer_class = PostSerializer
     permission_classes = [permissions.AllowAny]
-    filter_backends = [PostsFilterBackend]
 
     def get_permissions(self):
         if self.request.method == "POST":
@@ -77,7 +42,7 @@ class PostListCreateView(generics.ListCreateAPIView):
         return Response(status=status.HTTP_201_CREATED)
 
     def list(self, request, *args, **kwargs):
-        queryset = self.filter_queryset(self.get_queryset())
+        queryset = GetPostsHandler(self.request.user, self.request, self.filter_queryset(self.get_queryset())).handle()
 
         page = self.paginate_queryset(queryset)
         if page is not None:
