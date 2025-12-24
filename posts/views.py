@@ -1,12 +1,10 @@
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, status
-from rest_framework.filters import BaseFilterBackend
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from friends.models import Friendship
 from users.permissions import IsNotBanned
 
 from .handlers import CreatePostHandler, GetPostsHandler
@@ -22,6 +20,18 @@ class IsAuthorOrReadOnly(permissions.BasePermission):
         return obj.author == request.user
 
 
+@extend_schema(
+    parameters=[
+        OpenApiParameter(
+            name="feed_type",
+            description="Sort the feed by a parameter",
+            required=False,
+            type=OpenApiTypes.STR,
+            location=OpenApiParameter.QUERY,
+        )
+    ],
+    methods=["GET"],
+)
 class PostListCreateView(generics.ListCreateAPIView):
     queryset = Post.objects.all()
     serializer_class = PostSerializer
@@ -43,6 +53,8 @@ class PostListCreateView(generics.ListCreateAPIView):
 
     def list(self, request, *args, **kwargs):
         queryset = GetPostsHandler(self.request.user, self.request, self.filter_queryset(self.get_queryset())).handle()
+        if queryset is None:
+            return Response("Unknown feed type", status=status.HTTP_400_BAD_REQUEST)
 
         page = self.paginate_queryset(queryset)
         if page is not None:

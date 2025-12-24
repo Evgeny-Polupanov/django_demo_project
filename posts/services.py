@@ -1,5 +1,6 @@
 from collections import defaultdict
 from collections.abc import Callable
+from enum import Enum
 
 from django.contrib.auth import get_user_model
 from django.db import models
@@ -96,13 +97,21 @@ class ReactionService:
 
 
 class NewsFeedService:
+    class FeedTypes(Enum):
+        ONLY_FRIENDS = "only_friends"
+        MOST_POPULAR = "most_popular"
+
     def __init__(self, user: User, request: HttpRequest, queryset: QuerySet[Post]):
         self.user = user
         self.request = request
         self.queryset = queryset
 
-    def get_visible_posts(self) -> QuerySet[Post]:
+    def get_visible_posts(self) -> QuerySet[Post] | None:
         queryset = self.queryset
+
+        feed_type = self.request.GET.get("feed_type", self.FeedTypes.MOST_POPULAR)
+        if feed_type not in self.FeedTypes:
+            return None
 
         author = self.request.GET.getlist("author", None)
         if author:
