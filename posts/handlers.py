@@ -1,8 +1,14 @@
+from django.contrib.auth import get_user_model
+from django.http import HttpRequest
+
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
+from examples.patterns.proxy.world_examples.django_queryset_lazy import QuerySet
 from posts.models import Post
-from posts.services import create_post_service
+from posts.services import NewsFeedService, create_post_service
 from posts.signals import post_created
+
+User = get_user_model()
 
 
 class CreatePostHandler:
@@ -18,3 +24,13 @@ class CreatePostHandler:
         except Exception():
             return False, "Server error"
         return True, None
+
+
+class GetPostsHandler:
+    def __init__(self, user: User, request: HttpRequest, queryset: QuerySet):
+        self.user = user
+        self.request = request
+        self.queryset = queryset
+
+    def handle(self):
+        return NewsFeedService(self.user, self.request, self.queryset).get_visible_posts()
