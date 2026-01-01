@@ -51,6 +51,15 @@ class PostListCreateView(generics.ListCreateAPIView):
             return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail": error_message})
         return Response(status=status.HTTP_201_CREATED)
 
+    @staticmethod
+    def _get_posts_with_reactions(serializer):
+        data = serializer.data
+        post_ids = [item["id"] for item in data]
+        posts_reactions = ReactionService.get_reactions_by_post_ids(post_ids)
+        for post in data:
+            post["reactions"] = posts_reactions[post["id"]]
+        return data
+
     def list(self, request, *args, **kwargs):
         queryset = GetPostsHandler(self.request.user, self.request, self.filter_queryset(self.get_queryset())).handle()
         if queryset is None:
@@ -59,15 +68,12 @@ class PostListCreateView(generics.ListCreateAPIView):
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
-            data = serializer.data
-            post_ids = [item["id"] for item in data]
-            posts_reactions = ReactionService.get_reactions_by_post_ids(post_ids)
-            for post in data:
-                post["reactions"] = posts_reactions[post["id"]]
+            data = PostListCreateView._get_posts_with_reactions(serializer)
             return self.get_paginated_response(data)
 
         serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+        data = PostListCreateView._get_posts_with_reactions(serializer)
+        return Response(data)
 
 
 class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
