@@ -106,6 +106,19 @@ class NewsFeedService:
         self.request = request
         self.queryset = queryset
 
+    @staticmethod
+    def get_friends_ids_by_user(user: User) -> list[int]:
+        friendships = Friendship.objects.filter(
+            Q(from_user=user) | Q(to_user=user), status=Friendship.StatusChoices.ACCEPTED
+        )
+        friends_ids = []
+        for friendship in friendships:
+            if friendship.from_user.id == user.id:
+                friends_ids.append(friendship.to_user_id)
+            else:
+                friends_ids.append(friendship.from_user_id)
+        return friends_ids
+
     def get_visible_posts(self) -> QuerySet[Post] | None:
         queryset = self.queryset
 
@@ -124,20 +137,12 @@ class NewsFeedService:
         if self.user.is_anonymous:
             return queryset.filter(visibility=Post.VisibilityTypes.PUBLIC, status=Post.Statuses.CHECKED)
 
-        friendships = Friendship.objects.filter(
-            Q(from_user=self.user) | Q(to_user=self.user), status=Friendship.StatusChoices.ACCEPTED
-        )
-        friend_ids = []
-        for friendship in friendships:
-            if friendship.from_user.id == self.user.id:
-                friend_ids.append(friendship.to_user_id)
-            else:
-                friend_ids.append(friendship.from_user_id)
+        friends_ids = NewsFeedService.get_friends_ids_by_user(self.user)
 
         return queryset.filter(
             Q(author=self.user)
             | Q(visibility=Post.VisibilityTypes.PUBLIC)
-            | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friend_ids),
+            | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friends_ids),
             status=Post.Statuses.CHECKED,
         )
 
