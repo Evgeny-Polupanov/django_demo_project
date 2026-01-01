@@ -4,6 +4,7 @@ from django.http import HttpRequest
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
 from examples.patterns.proxy.world_examples.django_queryset_lazy import QuerySet
+from posts.feed_strategies import MostPopularStrategy, OnlyFriendsStrategy
 from posts.models import Post
 from posts.services import NewsFeedService, create_post_service
 from posts.signals import post_created
@@ -32,5 +33,20 @@ class GetPostsHandler:
         self.request = request
         self.queryset = queryset
 
+    def get_sorting_strategy(self):
+        match self.request.GET.get("feed_type", NewsFeedService.FeedTypes.MOST_POPULAR):
+            case NewsFeedService.FeedTypes.ONLY_FRIENDS:
+                return OnlyFriendsStrategy()
+            case NewsFeedService.FeedTypes.MOST_POPULAR:
+                return MostPopularStrategy()
+            case _:
+                return None
+
     def handle(self):
-        return NewsFeedService(self.user, self.request, self.queryset).get_visible_posts()
+        strategy = self.get_sorting_strategy()
+        if strategy is None:
+            return None
+
+        news_feed_service = NewsFeedService(self.user, self.request, self.queryset)
+        base_queryset = news_feed_service.get_visible_posts()
+        return news_feed_service.get_posts(base_queryset, strategy)

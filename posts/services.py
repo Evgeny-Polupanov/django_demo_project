@@ -8,6 +8,7 @@ from django.db.models import Q, QuerySet
 from django.http import HttpRequest
 
 from friends.models import Friendship
+from posts.feed_strategies import FeedSortingStrategy
 from posts.models import Post, Reaction, ReactionConnection
 from posts.reaction_state import ReactionContext
 from users.services import UsersService
@@ -122,10 +123,6 @@ class NewsFeedService:
     def get_visible_posts(self) -> QuerySet[Post] | None:
         queryset = self.queryset
 
-        feed_type = self.request.GET.get("feed_type", self.FeedTypes.MOST_POPULAR)
-        if feed_type not in self.FeedTypes:
-            return None
-
         author = self.request.GET.getlist("author", None)
         if author:
             queryset = queryset.filter(author__in=author)
@@ -145,6 +142,9 @@ class NewsFeedService:
             | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friends_ids),
             status=Post.Statuses.CHECKED,
         )
+
+    def get_posts(self, base_queryset: QuerySet[Post], strategy: FeedSortingStrategy) -> QuerySet[Post]:
+        return strategy.get_queryset(self.user, base_queryset)
 
 
 bus = PostsEventBus()

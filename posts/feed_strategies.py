@@ -25,7 +25,3 @@ class OnlyFriendsStrategy(FeedSortingStrategy):
 class MostPopularStrategy(FeedSortingStrategy):
     def get_queryset(self, user: User, queryset: QuerySet[Post]) -> QuerySet[Post]:
         return queryset.annotate(reactions_count=Count("reactions")).order_by("-reactions_count", "-created_at")
-
-
-class FeedStrategyFactory(ABC):
-    pass
