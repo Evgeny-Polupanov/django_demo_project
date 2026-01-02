@@ -1,6 +1,7 @@
 from collections import defaultdict
 from collections.abc import Callable
 from enum import Enum
+from typing import TYPE_CHECKING
 
 from django.contrib.auth import get_user_model
 from django.db import models
@@ -8,7 +9,9 @@ from django.db.models import Q, QuerySet
 from django.http import HttpRequest
 
 from friends.models import Friendship
-from posts.feed_strategies import FeedSortingStrategy
+
+if TYPE_CHECKING:
+    from posts.feed_strategies import FeedSortingStrategy
 from posts.models import Post, Reaction, ReactionConnection
 from posts.reaction_state import ReactionContext
 from users.services import UsersService
@@ -109,6 +112,8 @@ class NewsFeedService:
 
     @staticmethod
     def get_friends_ids_by_user(user: User) -> list[int]:
+        if user.is_anonymous:
+            return []
         friendships = Friendship.objects.filter(
             Q(from_user=user) | Q(to_user=user), status=Friendship.StatusChoices.ACCEPTED
         )
@@ -143,7 +148,7 @@ class NewsFeedService:
             status=Post.Statuses.CHECKED,
         )
 
-    def get_posts(self, base_queryset: QuerySet[Post], strategy: FeedSortingStrategy) -> QuerySet[Post]:
+    def get_posts(self, base_queryset: QuerySet[Post], strategy: "FeedSortingStrategy") -> QuerySet[Post]:
         return strategy.get_queryset(self.user, base_queryset)
 
 

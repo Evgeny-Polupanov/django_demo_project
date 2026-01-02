@@ -34,10 +34,11 @@ class GetPostsHandler:
         self.queryset = queryset
 
     def get_sorting_strategy(self):
-        match self.request.GET.get("feed_type", NewsFeedService.FeedTypes.MOST_POPULAR):
-            case NewsFeedService.FeedTypes.ONLY_FRIENDS:
+        feed_type = self.request.GET.get("feed_type", NewsFeedService.FeedTypes.MOST_POPULAR.value)
+        match feed_type:
+            case NewsFeedService.FeedTypes.ONLY_FRIENDS.value:
                 return OnlyFriendsStrategy()
-            case NewsFeedService.FeedTypes.MOST_POPULAR:
+            case NewsFeedService.FeedTypes.MOST_POPULAR.value:
                 return MostPopularStrategy()
             case _:
                 return None
