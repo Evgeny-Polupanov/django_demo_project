@@ -33,6 +33,11 @@ class Reaction(models.Model):
         return self.emoji
 
 
+class PostsManager(models.Manager):
+    def all(self):
+        return Post.objects.filter(deleted_at=None)
+
+
 class Post(models.Model):
     """Модель для постов в мини-соцсети."""
 
@@ -54,6 +59,9 @@ class Post(models.Model):
     status = models.CharField(choices=Statuses, default=Statuses.NEW)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    objects = PostsManager()
 
     class Meta:
         ordering = ["-created_at"]
