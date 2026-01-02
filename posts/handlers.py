@@ -28,8 +28,8 @@ class CreatePostHandler:
 
 
 class GetPostsHandler:
-    def __init__(self, user: User, request: HttpRequest, queryset: QuerySet):
-        self.user = user
+    def __init__(self, request: HttpRequest, queryset: QuerySet):
+        self.user = request.user
         self.request = request
         self.queryset = queryset
 
@@ -48,6 +48,6 @@ class GetPostsHandler:
         if strategy is None:
             return None
 
-        news_feed_service = NewsFeedService(self.user, self.request, self.queryset)
+        news_feed_service = NewsFeedService(self.request, self.queryset)
         base_queryset = news_feed_service.get_visible_posts()
         return news_feed_service.get_posts(base_queryset, strategy)

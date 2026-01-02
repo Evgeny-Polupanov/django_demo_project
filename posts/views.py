@@ -61,7 +61,7 @@ class PostListCreateView(generics.ListCreateAPIView):
         return data
 
     def list(self, request, *args, **kwargs):
-        queryset = GetPostsHandler(self.request.user, self.request, self.filter_queryset(self.get_queryset())).handle()
+        queryset = GetPostsHandler(self.request, self.filter_queryset(self.get_queryset())).handle()
         if queryset is None:
             return Response("Unknown feed type", status=status.HTTP_400_BAD_REQUEST)
 

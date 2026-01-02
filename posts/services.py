@@ -105,8 +105,8 @@ class NewsFeedService:
         ONLY_FRIENDS = "only_friends"
         MOST_POPULAR = "most_popular"
 
-    def __init__(self, user: User, request: HttpRequest, queryset: QuerySet[Post]):
-        self.user = user
+    def __init__(self, request: HttpRequest, queryset: QuerySet[Post]):
+        self.user = request.user
         self.request = request
         self.queryset = queryset
 
