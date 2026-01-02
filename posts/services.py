@@ -9,6 +9,7 @@ from django.db.models import Q, QuerySet
 from django.http import HttpRequest
 
 from friends.models import Friendship
+from posts.commands import DeletePostCommand, PostCommand, RestorePostCommand, UpdatePostCommand
 
 if TYPE_CHECKING:
     from posts.feed_strategies import FeedSortingStrategy
@@ -150,6 +151,52 @@ class NewsFeedService:
 
     def get_posts(self, base_queryset: QuerySet[Post], strategy: "FeedSortingStrategy") -> QuerySet[Post]:
         return strategy.get_queryset(self.user, base_queryset)
+
+
+class CommandHistoryService:
+    UNDO_STACK_PREFIX = "post:undo:{post_id}"
+    REDO_STACK_PREFIX = "post:redo:{post_id}"
+    HISTORY_PREFIX = "post:history:{post_id}"
+    MAX_STACK_SIZE = 10
+    MAX_HISTORY_SIZE = 10
+    STACK_TTL = 86_400
+
+    def _get_undo_key(self, post_id: int) -> str:
+        return self.UNDO_STACK_PREFIX.format(post_id=post_id)
+
+    def _get_redo_key(self, post_id: int) -> str:
+        return self.REDO_STACK_PREFIX.format(post_id=post_id)
+
+    def _get_history_key(self, post_id: int) -> str:
+        return self.HISTORY_PREFIX.format(post_id=post_id)
+
+    @staticmethod
+    def _serialize_command(command: PostCommand) -> dict:
+        if isinstance(command, UpdatePostCommand):
+            return {
+                "command_type": command.get_action_type(),
+                "post_id": command.get_post().id,
+                "old_content": command.old_content,
+                "new_content": command.new_content,
+            }
+        if isinstance(command, DeletePostCommand | RestorePostCommand):
+            return {
+                "command_type": command.get_action_type(),
+                "post_id": command.get_post().id,
+            }
+        raise TypeError
+
+    @staticmethod
+    def _deserialize_command(data: dict) -> PostCommand:
+        post = Post.objects.get(id=data["post_id"])
+
+        if data["command_type"] == "UPDATE":
+            return UpdatePostCommand(post, data["new_content"], data["old_content"])
+        if data["command_type"] == "DELETE":
+            return DeletePostCommand(post)
+        if data["command_type"] == "RESTORE":
+            return RestorePostCommand(post)
+        raise TypeError
 
 
 bus = PostsEventBus()

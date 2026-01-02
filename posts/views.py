@@ -91,6 +91,9 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
         self.perform_destroy(instance)
         return Response({"detail": "Post deleted."}, status=status.HTTP_204_NO_CONTENT)
 
+    def put(self, request, *args, **kwargs):
+        pass
+
 
 class ReactionView(APIView):
     permissions = [permissions.IsAuthenticated]

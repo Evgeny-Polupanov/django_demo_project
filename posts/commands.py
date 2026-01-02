@@ -1,0 +1,103 @@
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
+
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+
+from posts.models import Post
+
+if TYPE_CHECKING:
+    from posts.services import CommandHistoryService
+
+User = get_user_model()
+
+
+class PostCommand(ABC):
+    @abstractmethod
+    def execute(self) -> bool:
+        pass
+
+    @abstractmethod
+    def undo(self) -> bool:
+        pass
+
+    @abstractmethod
+    def get_action_type(self) -> str:
+        pass
+
+    @abstractmethod
+    def get_post(self) -> Post:
+        pass
+
+
+class UpdatePostCommand(PostCommand):
+    def __init__(self, post: Post, new_content: str, old_content: str):
+        self.post = post
+        self.new_content = new_content
+        self.old_content = old_content
+
+    def execute(self) -> bool:
+        self.post.content = self.new_content
+        self.post.save()
+        return True
+
+    def undo(self) -> bool:
+        self.post.content = self.old_content
+        self.post.save()
+        return True
+
+    def get_action_type(self) -> str:
+        return "UPDATE"
+
+    def get_post(self) -> Post:
+        return self.post
+
+
+class DeletePostCommand(PostCommand):
+    def __init__(self, post: Post):
+        self.post = post
+
+    def execute(self) -> bool:
+        self.post.deleted_at = timezone.now()
+        self.post.save()
+        return True
+
+    def undo(self) -> bool:
+        self.post.deleted_at = None
+        self.post.save()
+        return True
+
+    def get_action_type(self) -> str:
+        return "DELETE"
+
+    def get_post(self) -> Post:
+        return self.post
+
+
+class RestorePostCommand(PostCommand):
+    def __init__(self, post: Post):
+        self.post = post
+
+    def execute(self) -> bool:
+        self.post.deleted_at = None
+        self.post.save()
+        return True
+
+    def undo(self) -> bool:
+        self.post.deleted_at = timezone.now()
+        self.post.save()
+        return True
+
+    def get_action_type(self) -> str:
+        return "RESTORE"
+
+    def get_post(self) -> Post:
+        return self.post
+
+
+class CommandInvoker:
+    def __init__(self, history_service: "CommandHistoryService"):
+        self._history_service = history_service
+
+    def execute_command(self, command: PostCommand, user: User) -> bool:
+        pass
