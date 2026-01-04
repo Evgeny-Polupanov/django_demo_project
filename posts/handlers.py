@@ -51,3 +51,18 @@ class GetPostsHandler:
         news_feed_service = NewsFeedService(self.request, self.queryset)
         base_queryset = news_feed_service.get_visible_posts()
         return news_feed_service.get_posts(base_queryset, strategy)
+
+
+class UpdatePostHandler:
+    def handle(self, user: User, post_id: int, new_content: str) -> tuple[bool, str]:
+        pass
+
+
+class DeletePostHandler:
+    def handle(self, user: User, post_id: int) -> tuple[bool, str]:
+        pass
+
+
+class RestorePostHandler:
+    def handle(self, user: User, post_id: int) -> tuple[bool, str]:
+        pass

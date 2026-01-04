@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from users.permissions import IsNotBanned
 
-from .handlers import CreatePostHandler, GetPostsHandler
+from .handlers import CreatePostHandler, GetPostsHandler, DeletePostHandler, UpdatePostHandler, RestorePostHandler
 from .models import Post, Reaction
 from .serializers import PostReactionSerializer, PostSerializer, ReactionSerializer
 from .services import ReactionService, VisibilityError
@@ -88,11 +88,58 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
-        self.perform_destroy(instance)
-        return Response({"detail": "Post deleted."}, status=status.HTTP_204_NO_CONTENT)
+        handler = DeletePostHandler()
+        success, error_message = handler.handle(request.user, instance.id)
 
-    def put(self, request, *args, **kwargs):
-        pass
+        if not success:
+            return Response(
+                {"detail": error_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response({"detail": "Post deleted"}, status=status.HTTP_204_NO_CONTENT)
+
+    def update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=kwargs.get("partial", False))
+        serializer.is_valid(raise_exception=True)
+
+        old_content = instance.content
+        new_content = serializer.validated_data.get("content")
+
+        if new_content and new_content != old_content:
+            handler = UpdatePostHandler()
+            success, error_message = handler.handle(request.user, instance.id, new_content)
+
+            if not success:
+                return Response(
+                    {"detail": error_message},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            instance.refresh_from_db()
+
+        if not (new_content and new_content != old_content):
+            serializer.save()
+
+        return Response(serializer.data)
+
+
+class PostRestoreView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsNotBanned]
+
+    def post(self, request, pk: int):
+        handler = RestorePostHandler()
+        success, error_message = handler.handle(request.user, pk)
+
+        if not success:
+            return Response({"detail": error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({"detail": "Post restored"}, status=status.HTTP_200_OK)
+
+
+class UndoPostActionView(APIView):
+    pass
 
 
 class ReactionView(APIView):

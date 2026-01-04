@@ -4,6 +4,7 @@ from enum import Enum
 from typing import TYPE_CHECKING
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.db import models
 from django.db.models import Q, QuerySet
 from django.http import HttpRequest
@@ -197,6 +198,10 @@ class CommandHistoryService:
         if data["command_type"] == "RESTORE":
             return RestorePostCommand(post)
         raise TypeError
+
+    def add_to_undo_stack(self, post_id: int, command: PostCommand):
+        serialized_command = self._serialize_command(command)
+        cached_command = cache.get(f"post:undo:{post_id}", [])
 
 
 bus = PostsEventBus()

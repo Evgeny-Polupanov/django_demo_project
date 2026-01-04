@@ -100,4 +100,4 @@ class CommandInvoker:
         self._history_service = history_service
 
     def execute_command(self, command: PostCommand, user: User) -> bool:
-        pass
+        return command.execute()
