@@ -100,4 +100,12 @@ class CommandInvoker:
         self._history_service = history_service
 
     def execute_command(self, command: PostCommand, user: User) -> bool:
-        return command.execute()
+        success = command.execute()
+        if success:
+            self._history_service.add_to_undo_stack(command.get_post().id, command)
+            self._history_service.clear_redo_stack(command.get_post().id)
+            self._history_service.add_to_history(
+                command.get_post().id, user.id, command.get_action_type(), command.get_post().content
+            )
+            return True
+        return False

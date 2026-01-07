@@ -4,9 +4,10 @@ from django.http import HttpRequest
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
 from examples.patterns.proxy.world_examples.django_queryset_lazy import QuerySet
+from posts.commands import CommandInvoker, UpdatePostCommand
 from posts.feed_strategies import MostPopularStrategy, OnlyFriendsStrategy
 from posts.models import Post
-from posts.services import NewsFeedService, create_post_service
+from posts.services import CommandHistoryService, NewsFeedService, create_post_service
 from posts.signals import post_created
 
 User = get_user_model()
@@ -55,7 +56,17 @@ class GetPostsHandler:
 
 class UpdatePostHandler:
     def handle(self, user: User, post_id: int, new_content: str) -> tuple[bool, str]:
-        pass
+        post = Post.objects.get(pk=post_id)
+        if post is None or post.deleted_at is not None:
+            return False, "Post was deleted."
+        if post.author != user:
+            return False, "Only the author can update the post."
+        if new_content == post.content:
+            return False, "Post content hasn't changed."
+        command = UpdatePostCommand(post, new_content, post.content)
+        invoker = CommandInvoker(CommandHistoryService())
+        invoker.execute_command(command, user)
+        return True, "Post was updated."
 
 
 class DeletePostHandler:
