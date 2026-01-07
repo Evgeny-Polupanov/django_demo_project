@@ -8,6 +8,7 @@ from django.core.cache import cache
 from django.db import models
 from django.db.models import Q, QuerySet
 from django.http import HttpRequest
+from django.utils import timezone
 
 from friends.models import Friendship
 from posts.commands import DeletePostCommand, PostCommand, RestorePostCommand, UpdatePostCommand
@@ -201,7 +202,68 @@ class CommandHistoryService:
 
     def add_to_undo_stack(self, post_id: int, command: PostCommand):
         serialized_command = self._serialize_command(command)
-        cached_command = cache.get(f"post:undo:{post_id}", [])
+        try:
+            cached_commands = cache.get(f"post:undo:{post_id}", [])
+        except ValueError:
+            cached_commands = []
+        if len(cached_commands) >= self.MAX_STACK_SIZE:
+            cached_commands.pop(0)
+        cached_commands.append(serialized_command)
+        cache.set(f"post:undo:{post_id}", cached_commands, timeout=self.STACK_TTL)
+        self.clear_redo_stack(post_id)
+
+    def pop_from_undo_stack(self, post_id: int) -> PostCommand | None:
+        try:
+            cached_commands = cache.get(f"post:undo:{post_id}", [])
+        except ValueError:
+            cached_commands = []
+        if len(cached_commands) == 0:
+            return None
+        command = cached_commands.pop()
+        cache.set(f"post:undo:{post_id}", cached_commands, timeout=self.STACK_TTL)
+        return self._deserialize_command(command)
+
+    def add_to_redo_stack(self, post_id: int, command: PostCommand):
+        serialized_command = self._serialize_command(command)
+        try:
+            cached_commands = cache.get(f"post:redo:{post_id}", [])
+        except ValueError:
+            cached_commands = []
+        cached_commands.append(serialized_command)
+        cache.set(f"post:redo:{post_id}", cached_commands, timeout=self.STACK_TTL)
+
+    def pop_from_redo_stack(self, post_id: int) -> PostCommand | None:
+        try:
+            cached_commands = cache.get(f"post:redo:{post_id}", [])
+        except ValueError:
+            cached_commands = []
+        if len(cached_commands) == 0:
+            return None
+        command = cached_commands.pop()
+        cache.set(f"post:redo:{post_id}", cached_commands, timeout=self.STACK_TTL)
+        return self._deserialize_command(command)
+
+    def clear_redo_stack(self, post_id: int):
+        cache.delete(f"post:redo:{post_id}")
+
+    def add_to_history(self, post_id: int, user_id: int, action_type: str, old_content: str | None = None):
+        history = self.get_post_history(post_id)
+        if len(history) >= self.MAX_HISTORY_SIZE:
+            history.pop()
+        action = {
+            "action_type": action_type,
+            "user_id": user_id,
+            "performed_at": timezone.now().isoformat(),
+            "old_content": old_content,
+        }
+        history.insert(0, action)
+        cache.set(f"post:history:{post_id}", history, timeout=self.STACK_TTL)
+
+    def get_post_history(self, post_id: int) -> list[dict]:
+        try:
+            return cache.get(f"post:history:{post_id}", [])
+        except ValueError:
+            return []
 
 
 bus = PostsEventBus()
