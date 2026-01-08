@@ -1,10 +1,23 @@
 from django.urls import path
 
-from .views import PostDetailView, PostListCreateView, ReactionConnectionView, ReactionView
+from .views import (
+    PostDetailView,
+    PostHistoryView,
+    PostListCreateView,
+    PostRestoreView,
+    ReactionConnectionView,
+    ReactionView,
+    RedoPostActionView,
+    UndoPostActionView,
+)
 
 urlpatterns = [
     path("", PostListCreateView.as_view(), name="post-list-create"),
     path("<int:pk>/", PostDetailView.as_view(), name="post-detail"),
+    path("<int:pk>/restore/", PostRestoreView.as_view(), name="post-restore"),
+    path("<int:pk>/undo/", UndoPostActionView.as_view(), name="post-undo"),
+    path("<int:pk>/redo/", RedoPostActionView.as_view(), name="post-redo"),
+    path("<int:pk>/history/", PostHistoryView.as_view(), name="post-history"),
     path("reactions/", ReactionView.as_view(), name="reactions"),
     path("reaction-connection/", ReactionConnectionView.as_view(), name="reaction-connections"),
 ]

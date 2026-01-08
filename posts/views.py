@@ -2,15 +2,24 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from users.permissions import IsNotBanned
 
-from .handlers import CreatePostHandler, GetPostsHandler, DeletePostHandler, UpdatePostHandler, RestorePostHandler
+from .handlers import (
+    CreatePostHandler,
+    GetPostsHandler,
+    DeletePostHandler,
+    UpdatePostHandler,
+    RestorePostHandler,
+    UndoPostActionHandler,
+    RedoPostActionHandler,
+)
 from .models import Post, Reaction
 from .serializers import PostReactionSerializer, PostSerializer, ReactionSerializer
-from .services import ReactionService, VisibilityError
+from .services import ReactionService, VisibilityError, CommandHistoryService
 
 
 class IsAuthorOrReadOnly(permissions.BasePermission):
@@ -139,7 +148,51 @@ class PostRestoreView(APIView):
 
 
 class UndoPostActionView(APIView):
-    pass
+    permission_classes = [permissions.IsAuthenticated, IsNotBanned]
+
+    def post(self, request, pk: int):
+        handler = UndoPostActionHandler()
+        success, error_message = handler.handle(request.user, pk)
+
+        if not success:
+            return Response(
+                {"detail": error_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response({"detail": "Action undone"}, status=status.HTTP_200_OK)
+
+
+class RedoPostActionView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsNotBanned]
+
+    def post(self, request, pk: int):
+        handler = RedoPostActionHandler()
+        success, error_message = handler.handle(request.user, pk)
+
+        if not success:
+            return Response({"detail": error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({"detail": "Action redone"}, status=status.HTTP_200_OK)
+
+
+class PostHistoryView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsNotBanned]
+
+    def get(self, request, pk: int):
+        post = get_object_or_404(Post, pk=pk)
+
+        if post.author != request.user:
+            raise PermissionDenied("You can only view the history of your own posts.")
+
+        history_service = CommandHistoryService()
+        history = history_service.get_post_history(pk)
+
+        return Response({
+            "post_id": pk,
+            "history": history,
+            "count": len(history),
+        })
 
 
 class ReactionView(APIView):
