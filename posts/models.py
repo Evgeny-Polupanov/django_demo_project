@@ -1,5 +1,7 @@
+from urllib.parse import urlparse
+
 from django.db import models
-from django.utils.translation import gettext_lazy as _
+from videoembed import Embedder
 
 from users.models import CustomUser
 
@@ -54,7 +56,6 @@ class Post(models.Model):
 
     visibility = models.CharField(choices=VisibilityTypes, default=VisibilityTypes.PUBLIC)
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="posts")
-    content = models.TextField(_("content"))
     tags = models.ManyToManyField(Tag, related_name="posts", blank=True)
     status = models.CharField(choices=Statuses, default=Statuses.NEW)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -67,9 +68,109 @@ class Post(models.Model):
         ordering = ["-created_at"]
         verbose_name = "post"
         verbose_name_plural = "posts"
+        abstract = True
 
     def __str__(self):
         return f"Post by {self.author} at {self.created_at}"
+
+    def validate_content(self):
+        raise NotImplementedError("Subclasses must implement validate_content")
+
+    def get_display_content(self):
+        raise NotImplementedError("Subclasses must implement get_display_content")
+
+    def clean(self):
+        self.validate_content()
+
+
+class TextPost(Post):
+    MAX_LENGTH = 5000
+
+    text_content = models.TextField()
+
+    def validate_content(self):
+        return 0 < len(self.text_content) <= self.MAX_LENGTH
+
+    def get_display_content(self):
+        return self.text_content
+
+
+class ImagePost(Post):
+    image = models.ImageField()
+    caption = models.TextField(blank=True)
+
+    def validate_content(self):
+        is_fit = self.image.size <= 10 * 1024 * 1024
+        proper_formats = {".jpg", ".png", ".gif"}
+        is_format = False
+        for f in proper_formats:
+            if self.image.name.endswith(f):
+                is_format = True
+        return is_fit and is_format
+
+    def get_display_content(self):
+        return {
+            "url": self.image.url,
+            "caption": self.caption,
+        }
+
+
+class VideoPost(Post):
+    video_url = models.URLField()
+    thumbnail = models.ImageField(blank=True, null=True)
+    duration = models.PositiveIntegerField(default=0, blank=True)
+
+    def validate_content(self):
+        video_domains = {
+            "youtube.com",
+            "youtu.be",
+            "vimeo.com",
+            "dailymotion.com",
+            "twitch.tv",
+            "netflix.com",
+            "hulu.com",
+            "amazon.com",
+            "microsoftstream.com",
+            "wistia.com",
+            "vidyard.com",
+        }
+        try:
+            parsed_url = urlparse(self.video_url)
+            hostname = parsed_url.hostname
+            if hostname:
+                if hostname in video_domains:
+                    return True
+                for domain in video_domains:
+                    if hostname.endswith(f".{domain}"):
+                        return True
+            else:
+                return False
+        except Exception as e:
+            print(f"Error parsing video url: {e}")
+            return False
+
+    def get_display_content(self):
+        embedder = Embedder()
+        video = embedder(self.video_url)
+        return video.embed_code
+
+
+class PollPost(Post):
+    question = models.CharField(max_length=200)
+    options = models.JSONField(default=list)
+    expires_at = models.DateTimeField(blank=True)
+
+    MIN_OPTIONS = 2
+    MAX_OPTIONS = 10
+
+    def validate_content(self):
+        return self.MIN_OPTIONS <= len(self.options) <= self.MAX_OPTIONS
+
+    def get_display_content(self):
+        return {
+            "question": self.question,
+            "options": self.options,
+        }
 
 
 class ReactionConnection(models.Model):
