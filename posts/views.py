@@ -180,7 +180,9 @@ class PostHistoryView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsNotBanned]
 
     def get(self, request, pk: int):
-        post = get_object_or_404(Post, pk=pk)
+        post = Post.all_objects.filter(id=pk).first()
+        if post is None:
+            return Response({"detail": "Post not found"}, status=status.HTTP_404_NOT_FOUND)
 
         if post.author != request.user:
             raise PermissionDenied("You can only view the history of your own posts.")

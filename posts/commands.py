@@ -74,38 +74,18 @@ class DeletePostCommand(PostCommand):
         return self.post
 
 
-class RestorePostCommand(PostCommand):
-    def __init__(self, post: Post):
-        self.post = post
-
-    def execute(self) -> bool:
-        self.post.deleted_at = None
-        self.post.save()
-        return True
-
-    def undo(self) -> bool:
-        self.post.deleted_at = timezone.now()
-        self.post.save()
-        return True
-
-    def get_action_type(self) -> str:
-        return "RESTORE"
-
-    def get_post(self) -> Post:
-        return self.post
-
-
 class CommandInvoker:
     def __init__(self, history_service: "CommandHistoryService"):
         self._history_service = history_service
 
     def execute_command(self, command: PostCommand, user: User) -> bool:
+        old_content = command.get_post().content
         success = command.execute()
         if success:
             self._history_service.add_to_undo_stack(command.get_post().id, command)
             self._history_service.clear_redo_stack(command.get_post().id)
             self._history_service.add_to_history(
-                command.get_post().id, user.id, command.get_action_type(), command.get_post().content
+                command.get_post().id, user.id, command.get_action_type(), old_content
             )
             return True
         return False
