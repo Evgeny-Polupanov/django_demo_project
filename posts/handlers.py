@@ -1,10 +1,10 @@
 from django.contrib.auth import get_user_model
+from django.db.models import QuerySet
 from django.http import HttpRequest
 
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
-from examples.patterns.proxy.world_examples.django_queryset_lazy import QuerySet
-from posts.commands import CommandInvoker, DeletePostCommand, RestorePostCommand, UpdatePostCommand
+from posts.commands import CommandInvoker, DeletePostCommand, UpdatePostCommand
 from posts.feed_strategies import MostPopularStrategy, OnlyFriendsStrategy
 from posts.models import Post
 from posts.services import CommandHistoryService, NewsFeedService, create_post_service
@@ -84,44 +84,35 @@ class DeletePostHandler:
 
 class RestorePostHandler:
     def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = Post.objects.get(pk=post_id)
+        post = Post.all_objects.filter(pk=post_id).first()
         if post is None:
             return False, "Post was deleted permanently."
         if post.deleted_at is None:
             return False, "Post is not deleted."
         if post.author != user:
             return False, "Only the author can restore the post."
-        command = RestorePostCommand(post)
-        invoker = CommandInvoker(CommandHistoryService())
-        invoker.execute_command(command, user)
+        if post.deleted_at:
+            return UndoPostActionHandler().handle(user, post_id)
         return True, "Post was restored."
 
 
 class UndoPostActionHandler:
     def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = Post.objects.get(pk=post_id)
+        post = Post.all_objects.filter(pk=post_id).first()
+        if post is None:
+            return False, "Post was deleted permanently."
         if post.author != user:
             return False, "Only the author can undo the post actions."
         history_service = CommandHistoryService()
-        last_command = history_service.pop_from_undo_stack(post_id)
-        if last_command is None:
-            return False, "No action."
-        last_command.undo()
-        history_service.add_to_redo_stack(post_id, last_command)
-        history_service.add_to_history(post_id, user.id, last_command.get_action_type())
-        return True, "The action was undone."
+        return history_service.undo_command(user, post_id)
 
 
 class RedoPostActionHandler:
     def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = Post.objects.get(pk=post_id)
+        post = Post.all_objects.filter(pk=post_id).first()
+        if post is None:
+            return False, "Post was deleted permanently."
         if post.author != user:
             return False, "Only the author can redo the post actions."
         history_service = CommandHistoryService()
-        last_command = history_service.pop_from_redo_stack(post_id)
-        if last_command is None:
-            return False, "No action."
-        last_command.execute()
-        history_service.add_to_undo_stack(post_id, last_command)
-        history_service.add_to_history(post_id, user.id, last_command.get_action_type())
-        return True, "The action was redone."
+        return history_service.redo_command(user, post_id)

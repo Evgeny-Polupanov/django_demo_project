@@ -34,8 +34,12 @@ class Reaction(models.Model):
 
 
 class PostsManager(models.Manager):
-    def all(self):
-        return Post.objects.filter(deleted_at=None)
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at=None)
+
+
+class AllPostsManager(models.Manager):
+    pass
 
 
 class Post(models.Model):
@@ -62,6 +66,7 @@ class Post(models.Model):
     deleted_at = models.DateTimeField(null=True, blank=True)
 
     objects = PostsManager()
+    all_objects = AllPostsManager()
 
     class Meta:
         ordering = ["-created_at"]
