@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from friends.models import Friendship
 from posts.commands import DeletePostCommand, PostCommand, UpdatePostCommand
+from posts.factories import PostFactoryRegistry
 
 if TYPE_CHECKING:
     from posts.feed_strategies import FeedSortingStrategy
@@ -268,6 +269,16 @@ class CommandHistoryService:
         self.add_to_undo_stack(post_id, last_command)
         self.add_to_history(post_id, user.id, last_command.get_action_type())
         return True, "The action was redone."
+
+
+class PostCreationService:
+    def create_post(self, author: User, post_type: str, data: dict) -> Post:
+        post_factory_registry = PostFactoryRegistry()
+        factory = post_factory_registry.get_factory(post_type)
+        post = factory.create_post(author, data)
+        post.full_clean()
+        post.save()
+        return post
 
 
 bus = PostsEventBus()
