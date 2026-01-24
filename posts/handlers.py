@@ -51,7 +51,7 @@ class GetPostsHandler:
 
 class UpdatePostHandler:
     def handle(self, user: User, post_id: int, new_content: str) -> tuple[bool, str]:
-        post = Post.objects.get(pk=post_id)
+        post = Post.objects.get_all_posts().get(pk=post_id)
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted."
         if post.author != user:
@@ -66,7 +66,7 @@ class UpdatePostHandler:
 
 class DeletePostHandler:
     def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = Post.objects.get(pk=post_id)
+        post = Post.objects.get_all_posts().get(pk=post_id)
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted."
         if post.author != user:
@@ -79,7 +79,7 @@ class DeletePostHandler:
 
 class RestorePostHandler:
     def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = Post.all_objects.filter(pk=post_id).first()
+        post = Post.all_objects.get_all_posts().filter(pk=post_id).first()
         if post is None:
             return False, "Post was deleted permanently."
         if post.deleted_at is None:
@@ -93,7 +93,7 @@ class RestorePostHandler:
 
 class UndoPostActionHandler:
     def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = Post.all_objects.filter(pk=post_id).first()
+        post = Post.all_objects.get_all_posts().filter(pk=post_id).first()
         if post is None:
             return False, "Post was deleted permanently."
         if post.author != user:
@@ -104,7 +104,7 @@ class UndoPostActionHandler:
 
 class RedoPostActionHandler:
     def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = Post.all_objects.filter(pk=post_id).first()
+        post = Post.all_objects.get_all_posts().filter(pk=post_id).first()
         if post is None:
             return False, "Post was deleted permanently."
         if post.author != user:

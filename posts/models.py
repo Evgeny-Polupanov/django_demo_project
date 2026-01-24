@@ -41,12 +41,22 @@ class Reaction(models.Model):
 
 
 class PostsManager(models.Manager):
-    def get_queryset(self):
-        return super().get_queryset().filter(deleted_at=None)
+    def get_all_posts(self):
+        return TextPost.objects.all().union(
+            ImagePost.objects.all(),
+            VideoPost.objects.all(),
+            PollPost.objects.all(),
+            all=True
+        ).filter(deleted_at=None).order_by("-created_at")
 
 
 class AllPostsManager(models.Manager):
-    pass
+    def get_all_posts(self):
+        return (
+            TextPost.objects.all()
+            .union(ImagePost.objects.all(), VideoPost.objects.all(), PollPost.objects.all(), all=True)
+            .order_by("-created_at")
+        )
 
 
 class Post(models.Model):

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from posts.models import ImagePost, Post, TextPost, VideoPost
+from posts.models import ImagePost, Post, TextPost, VideoPost, PollPost
 
 
 class PostFactory(ABC):
@@ -27,7 +27,7 @@ class TextPostFactory(PostFactory):
 class ImagePostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
         post = ImagePost(author=author, **validated_data)
-        if post.validate_content():
+        if post.validate_content(author):
             return post
         return None
 
@@ -48,8 +48,8 @@ class VideoPostFactory(PostFactory):
 
 class PollPostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
-        post = Post(author=author, **validated_data)
-        if post.validate_content():
+        post = PollPost(author=author, **validated_data)
+        if post.validate_content(author):
             return post
         return None
 

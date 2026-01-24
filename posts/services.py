@@ -194,7 +194,7 @@ class CommandHistoryService:
 
     @staticmethod
     def _deserialize_command(data: dict) -> PostCommand:
-        post = Post.all_objects.filter(id=data["post_id"]).first()
+        post = Post.all_objects.get_all_posts().filter(id=data["post_id"]).first()
 
         if data["command_type"] == "UPDATE":
             return UpdatePostCommand(post, data["new_content"], data["old_content"])

@@ -17,8 +17,16 @@ from .handlers import (
     UndoPostActionHandler,
     RedoPostActionHandler,
 )
-from .models import Post, Reaction
-from .serializers import PostReactionSerializer, PostSerializer, ReactionSerializer
+from .models import Post, Reaction, TextPost, ImagePost, VideoPost, PollPost
+from .serializers import (
+    PostReactionSerializer,
+    PostSerializer,
+    ReactionSerializer,
+    TextPostSerializer,
+    ImagePostSerializer,
+    VideoPostSerializer,
+    PollPostSerializer,
+)
 from .services import ReactionService, VisibilityError, CommandHistoryService
 
 
@@ -42,9 +50,36 @@ class IsAuthorOrReadOnly(permissions.BasePermission):
     methods=["GET"],
 )
 class PostListCreateView(generics.ListCreateAPIView):
-    queryset = Post.objects.all()
-    serializer_class = PostSerializer
     permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        return Post.objects.get_all_posts()
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            post_type = self.request.data.get("post_type", "text")
+            serializer_map = {
+                "text": TextPostSerializer,
+                "image": ImagePostSerializer,
+                "video": VideoPostSerializer,
+                "poll": PollPostSerializer,
+            }
+            return serializer_map.get(post_type, PostSerializer)
+
+        if hasattr(self, "get_object"):
+            try:
+                obj = self.get_object()
+                if isinstance(obj, TextPost):
+                    return TextPostSerializer
+                elif isinstance(obj, ImagePost):
+                    return ImagePostSerializer
+                elif isinstance(obj, VideoPost):
+                    return VideoPostSerializer
+                elif isinstance(obj, PollPost):
+                    return PollPostSerializer
+            except:
+                print("Unknown post type")
+        return PostSerializer
 
     def get_permissions(self):
         if self.request.method == "POST":
@@ -54,8 +89,9 @@ class PostListCreateView(generics.ListCreateAPIView):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        content = serializer.validated_data["content"]
-        is_created, error_message = CreatePostHandler().handle(self.request.user, content)
+        post_type = serializer.validated_data["post_type"]
+        data = serializer.validated_data["data"]
+        is_created, error_message = CreatePostHandler().handle(self.request.user, post_type, data)
         if not is_created:
             return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail": error_message})
         return Response(status=status.HTTP_201_CREATED)
@@ -86,7 +122,7 @@ class PostListCreateView(generics.ListCreateAPIView):
 
 
 class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Post.objects.all()
+    queryset = Post.objects.get_all_posts()
     serializer_class = PostSerializer
     permission_classes = [permissions.AllowAny]
 
@@ -180,7 +216,7 @@ class PostHistoryView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsNotBanned]
 
     def get(self, request, pk: int):
-        post = Post.all_objects.filter(id=pk).first()
+        post = Post.all_objects.get_all_posts().filter(id=pk).first()
         if post is None:
             return Response({"detail": "Post not found"}, status=status.HTTP_404_NOT_FOUND)
 

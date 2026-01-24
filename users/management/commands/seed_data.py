@@ -38,7 +38,7 @@ class Command(BaseCommand):
 
         CustomUser.objects.all().delete()
         Friendship.objects.all().delete()
-        Post.objects.all().delete()
+        Post.objects.get_all_posts().delete()
 
         users = UserFactory.create_batch(20)
         self.stdout.write(self.style.SUCCESS(f"Created {len(users)} users"))
