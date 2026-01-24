@@ -1,9 +1,14 @@
 from urllib.parse import urlparse
 
+from django.contrib.auth import get_user_model
 from django.db import models
 from videoembed import Embedder
 
+from antispam.handlers import AntispamHandler
+from antispam.tasks import antispam_full_check
 from users.models import CustomUser
+
+User = get_user_model()
 
 
 class Tag(models.Model):
@@ -52,7 +57,6 @@ class Post(models.Model):
         PRIVATE = "PRIVATE"
         FRIENDS = "FRIENDS"
 
-
     class Statuses(models.TextChoices):
         NEW = "NEW"
         CHECKED = "CHECKED"
@@ -78,7 +82,7 @@ class Post(models.Model):
     def __str__(self):
         return f"Post by {self.author} at {self.created_at}"
 
-    def validate_content(self):
+    def validate_content(self, user: User | None = None):
         raise NotImplementedError("Subclasses must implement validate_content")
 
     def get_display_content(self):
@@ -93,7 +97,11 @@ class TextPost(Post):
 
     text_content = models.TextField()
 
-    def validate_content(self):
+    def validate_content(self, user):
+        is_valid = AntispamHandler().handle_fast_checks(user.id, self.text_content)
+        if not is_valid:
+            antispam_full_check.delay(user.id)
+            return False
         return 0 < len(self.text_content) <= self.MAX_LENGTH
 
     def get_display_content(self):
@@ -104,7 +112,11 @@ class ImagePost(Post):
     image = models.ImageField()
     caption = models.TextField(blank=True)
 
-    def validate_content(self):
+    def validate_content(self, user):
+        is_valid = AntispamHandler().handle_fast_checks(user.id, self.caption)
+        if not is_valid:
+            antispam_full_check.delay(user.id)
+            return False
         is_fit = self.image.size <= 10 * 1024 * 1024
         proper_formats = {".jpg", ".png", ".gif"}
         is_format = False
@@ -168,7 +180,11 @@ class PollPost(Post):
     MIN_OPTIONS = 2
     MAX_OPTIONS = 10
 
-    def validate_content(self):
+    def validate_content(self, user):
+        is_valid = AntispamHandler().handle_fast_checks(user.id, self.question)
+        if not is_valid:
+            antispam_full_check.delay(user.id)
+            return False
         return self.MIN_OPTIONS <= len(self.options) <= self.MAX_OPTIONS
 
     def get_display_content(self):

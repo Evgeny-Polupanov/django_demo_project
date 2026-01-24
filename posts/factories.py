@@ -16,7 +16,7 @@ class PostFactory(ABC):
 class TextPostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> TextPost | None:
         post = TextPost(author=author, **validated_data)
-        if post.validate_content():
+        if post.validate_content(author):
             return post
         return None
 

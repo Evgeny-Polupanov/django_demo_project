@@ -2,30 +2,25 @@ from django.contrib.auth import get_user_model
 from django.db.models import QuerySet
 from django.http import HttpRequest
 
-from antispam.handlers import AntispamHandler
-from antispam.tasks import antispam_full_check
 from posts.commands import CommandInvoker, DeletePostCommand, UpdatePostCommand
+from posts.factories import PostFactoryRegistry
 from posts.feed_strategies import MostPopularStrategy, OnlyFriendsStrategy
 from posts.models import Post
-from posts.services import CommandHistoryService, NewsFeedService, create_post_service
+from posts.services import CommandHistoryService, NewsFeedService, PostCreationService, create_post_service
 from posts.signals import post_created
 
 User = get_user_model()
 
 
 class CreatePostHandler:
-    def handle(self, user, content):
-        is_valid = AntispamHandler().handle_fast_checks(user.id, content)
-        if not is_valid:
-            antispam_full_check.delay(user.id)
-            return False, "Spam detected."
-        try:
-            Post(author=user, content=content).save()
-            post_created.send(sender=CreatePostHandler, user_id=user.id)
-            create_post_service.send_notification(user.id, content)
-        except Exception():
-            return False, "Server error"
-        return True, None
+    def handle(self, user: User, post_type: str, data: dict) -> Post:
+        registry = PostFactoryRegistry()
+        if post_type not in registry.get_available_types():
+            raise ValueError("Unknown post type")
+        post = PostCreationService().create_post(user, post_type, data)
+        post_created.send(sender=CreatePostHandler, user_id=user.id)
+        create_post_service.send_notification(user.id, post_type)
+        return post
 
 
 class GetPostsHandler:
