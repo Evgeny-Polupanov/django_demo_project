@@ -1,16 +1,19 @@
+import logging
+
 from django.contrib.auth import get_user_model
 from django.db.models import QuerySet
 from django.http import HttpRequest
 
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
-from posts.commands import CommandInvoker, DeletePostCommand, UpdatePostCommand
+from posts.commands import CommandInvoker, CreatePostCommand, DeletePostCommand, UpdatePostCommand
 from posts.feed_strategies import MostPopularStrategy, OnlyFriendsStrategy
 from posts.models import Post
 from posts.services import CommandHistoryService, NewsFeedService, create_post_service
 from posts.signals import post_created
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 class CreatePostHandler:
@@ -20,10 +23,14 @@ class CreatePostHandler:
             antispam_full_check.delay(user.id)
             return False, "Spam detected."
         try:
-            Post(author=user, content=content).save()
+            command = CreatePostCommand(user, content)
+            invoker = CommandInvoker(CommandHistoryService())
+            invoker.execute_command(command, user)
+
             post_created.send(sender=CreatePostHandler, user_id=user.id)
             create_post_service.send_notification(user.id, content)
-        except Exception():
+        except Exception as e:
+            logger.exception(e)
             return False, "Server error"
         return True, None
 
