@@ -17,11 +17,11 @@ logger = logging.getLogger(__name__)
 
 
 class CreatePostHandler:
-    def handle(self, user, content):
+    def handle(self, user, content) -> tuple[bool, str | None, Post | None]:
         is_valid = AntispamHandler().handle_fast_checks(user.id, content)
         if not is_valid:
             antispam_full_check.delay(user.id)
-            return False, "Spam detected."
+            return False, "Spam detected.", None
         try:
             command = CreatePostCommand(user, content)
             invoker = CommandInvoker(CommandHistoryService())
@@ -29,10 +29,10 @@ class CreatePostHandler:
 
             post_created.send(sender=CreatePostHandler, user_id=user.id)
             create_post_service.send_notification(user.id, content)
+            return True, None, command.get_post()
         except Exception as e:
             logger.exception(e)
-            return False, "Server error"
-        return True, None
+            return False, "Server error", None
 
 
 class GetPostsHandler:
