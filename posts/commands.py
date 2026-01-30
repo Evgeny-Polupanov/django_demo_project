@@ -106,6 +106,7 @@ class CommandInvoker:
         content = command.get_post().content
         if success:
             self._history_service.add_to_undo_stack(command.get_post().id, command)
+            self._history_service.clear_redo_stack(command.get_post().id)
             self._history_service.add_to_history(
                 command.get_post().id, user.id, command.get_action_type(), content
             )

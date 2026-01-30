@@ -12,7 +12,7 @@ from django.http import HttpRequest
 from django.utils import timezone
 
 from friends.models import Friendship
-from posts.commands import DeletePostCommand, PostCommand, UpdatePostCommand, CreatePostCommand
+from posts.commands import CreatePostCommand, DeletePostCommand, PostCommand, UpdatePostCommand
 
 if TYPE_CHECKING:
     from posts.feed_strategies import FeedSortingStrategy
@@ -208,7 +208,7 @@ class CommandHistoryService:
             return UpdatePostCommand(post, data["new_content"], data["old_content"])
         if data["command_type"] == "DELETE":
             return DeletePostCommand(post)
-        raise TypeError
+        raise TypeError(f"Unknown command type: {data.get('command_type')}")
 
     def add_to_undo_stack(self, post_id: int, command: PostCommand):
         serialized_command = self._serialize_command(command)
@@ -231,7 +231,7 @@ class CommandHistoryService:
     def add_to_redo_stack(self, post_id: int, command: PostCommand):
         serialized_command = self._serialize_command(command)
         cached_commands = cache.get(self._get_redo_key(post_id), [])
-        cached_commands.insert(0, serialized_command)
+        cached_commands.append(serialized_command)
         cache.set(self._get_redo_key(post_id), cached_commands, timeout=self.STACK_TTL)
         logger.info(f"Current redo stack: {cached_commands}")
 
@@ -263,7 +263,7 @@ class CommandHistoryService:
     def get_post_history(self, post_id: int) -> list[dict]:
         return cache.get(self._get_history_key(post_id), [])
 
-    def undo_command(self, user: User, post_id: int) -> tuple[bool, str]:
+    def undo_command(self, post_id: int) -> tuple[bool, str]:
         last_command = self.pop_from_undo_stack(post_id)
         if last_command is None:
             return False, "No action."
@@ -271,7 +271,7 @@ class CommandHistoryService:
         self.add_to_redo_stack(post_id, last_command)
         return True, "The action was undone."
 
-    def redo_command(self, user: User, post_id: int) -> tuple[bool, str]:
+    def redo_command(self, post_id: int) -> tuple[bool, str]:
         last_command = self.pop_from_redo_stack(post_id)
         if last_command is None:
             return False, "No action."

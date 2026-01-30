@@ -63,7 +63,7 @@ class GetPostsHandler:
 
 class UpdatePostHandler:
     def handle(self, user: User, post_id: int, new_content: str) -> tuple[bool, str]:
-        post = Post.objects.get(pk=post_id)
+        post = Post.objects.filter(pk=post_id).first()
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted."
         if post.author != user:
@@ -78,7 +78,7 @@ class UpdatePostHandler:
 
 class DeletePostHandler:
     def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = Post.objects.get(pk=post_id)
+        post = Post.objects.filter(pk=post_id).first()
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted."
         if post.author != user:
@@ -111,7 +111,7 @@ class UndoPostActionHandler:
         if post.author != user:
             return False, "Only the author can undo the post actions."
         history_service = CommandHistoryService()
-        return history_service.undo_command(user, post_id)
+        return history_service.undo_command(post_id)
 
 
 class RedoPostActionHandler:
@@ -122,4 +122,4 @@ class RedoPostActionHandler:
         if post.author != user:
             return False, "Only the author can redo the post actions."
         history_service = CommandHistoryService()
-        return history_service.redo_command(user, post_id)
+        return history_service.redo_command(post_id)
