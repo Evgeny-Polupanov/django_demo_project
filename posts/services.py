@@ -179,13 +179,6 @@ class CommandHistoryService:
 
     @staticmethod
     def _serialize_command(command: PostCommand) -> dict:
-        if isinstance(command, CreatePostCommand):
-            return {
-                "command_type": command.get_action_type(),
-                "post_id": command.get_post().id,
-                "old_content": command.content,
-                "new_content": command.content,
-            }
         if isinstance(command, UpdatePostCommand):
             return {
                 "command_type": command.get_action_type(),
@@ -198,7 +191,7 @@ class CommandHistoryService:
                 "command_type": command.get_action_type(),
                 "post_id": command.get_post().id,
             }
-        raise TypeError
+        raise TypeError("Unknown command")
 
     @staticmethod
     def _deserialize_command(data: dict) -> PostCommand:
