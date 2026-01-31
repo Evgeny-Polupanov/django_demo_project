@@ -1,22 +1,38 @@
 from abc import ABC, abstractmethod
 
-from posts.models import ImagePost, Post, TextPost, VideoPost, PollPost
+from django.contrib.auth import get_user_model
+
+from antispam.handlers import AntispamHandler
+from antispam.tasks import antispam_full_check
+from posts.models import ImagePost, PollPost, Post, TextPost, VideoPost
+
+User = get_user_model()
 
 
 class PostFactory(ABC):
     @abstractmethod
-    def create_post(self, author, validated_data: dict) -> Post | None:
+    def create_post(self, author: User, validated_data: dict) -> Post | None:
         pass
 
     @abstractmethod
     def get_post_type(self) -> str:
         pass
 
+    @staticmethod
+    def check_antispam(author: User, text: str | None) -> bool:
+        if text is None:
+            return True
+        is_valid = AntispamHandler().handle_fast_checks(author.id, text)
+        if not is_valid:
+            antispam_full_check.delay(author.id)
+            return False
+        return True
+
 
 class TextPostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> TextPost | None:
         post = TextPost(author=author, **validated_data)
-        if post.validate_content(author):
+        if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("text_content")):
             return post
         return None
 
@@ -27,7 +43,7 @@ class TextPostFactory(PostFactory):
 class ImagePostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
         post = ImagePost(author=author, **validated_data)
-        if post.validate_content(author):
+        if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("caption")):
             return post
         return None
 
@@ -49,7 +65,7 @@ class VideoPostFactory(PostFactory):
 class PollPostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
         post = PollPost(author=author, **validated_data)
-        if post.validate_content(author):
+        if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("question")):
             return post
         return None
 
