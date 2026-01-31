@@ -84,6 +84,9 @@ class TextPost(Post):
 
     text_content = models.TextField()
 
+    class Meta:
+        verbose_name_plural = "Text posts"
+
     def validate_content(self):
         return 0 < len(self.text_content) <= self.MAX_LENGTH
 
@@ -94,6 +97,9 @@ class TextPost(Post):
 class ImagePost(Post):
     image = models.ImageField()
     caption = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name_plural = "Image posts"
 
     def validate_content(self):
         is_fit = self.image.size <= 10 * 1024 * 1024
@@ -115,6 +121,9 @@ class VideoPost(Post):
     video_url = models.URLField()
     thumbnail = models.ImageField(blank=True, null=True)
     duration = models.PositiveIntegerField(default=0, blank=True)
+
+    class Meta:
+        verbose_name_plural = "Video posts"
 
     def validate_content(self):
         video_domains = {
@@ -158,6 +167,9 @@ class PollPost(Post):
 
     MIN_OPTIONS = 2
     MAX_OPTIONS = 10
+
+    class Meta:
+        verbose_name_plural = "Poll posts"
 
     def validate_content(self):
         return self.MIN_OPTIONS <= len(self.options) <= self.MAX_OPTIONS
