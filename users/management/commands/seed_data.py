@@ -5,7 +5,7 @@ from factory import Faker, Iterator, Sequence
 from factory.django import DjangoModelFactory
 
 from friends.models import Friendship
-from posts.models import Post
+from posts.models import Post, get_all_posts
 from users.models import CustomUser
 
 
@@ -38,7 +38,7 @@ class Command(BaseCommand):
 
         CustomUser.objects.all().delete()
         Friendship.objects.all().delete()
-        Post.objects.get_all_posts().delete()
+        get_all_posts().delete()
 
         users = UserFactory.create_batch(20)
         self.stdout.write(self.style.SUCCESS(f"Created {len(users)} users"))

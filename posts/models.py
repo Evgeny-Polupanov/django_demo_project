@@ -2,6 +2,7 @@ from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
 from django.db import models
+from django.db.models import QuerySet
 from videoembed import Embedder
 
 from users.models import CustomUser
@@ -38,25 +39,6 @@ class Reaction(models.Model):
         return self.emoji
 
 
-class PostsManager(models.Manager):
-    def get_all_posts(self):
-        return TextPost.objects.all().union(
-            ImagePost.objects.all(),
-            VideoPost.objects.all(),
-            PollPost.objects.all(),
-            all=True
-        ).filter(deleted_at=None).order_by("-created_at")
-
-
-class AllPostsManager(models.Manager):
-    def get_all_posts(self):
-        return (
-            TextPost.objects.all()
-            .union(ImagePost.objects.all(), VideoPost.objects.all(), PollPost.objects.all(), all=True)
-            .order_by("-created_at")
-        )
-
-
 class Post(models.Model):
     """Модель для постов в мини-соцсети."""
 
@@ -77,9 +59,6 @@ class Post(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
-
-    objects = PostsManager()
-    all_objects = AllPostsManager()
 
     class Meta:
         ordering = ["-created_at"]
@@ -205,3 +184,20 @@ class ReactionConnection(models.Model):
 
     def __str__(self):
         return f"Reaction connection by {self.user} to {self.post}"
+
+
+def get_all_posts(include_deleted=False) -> QuerySet:
+    qs = TextPost.objects.all().union(
+        ImagePost.objects.all(), VideoPost.objects.all(), PollPost.objects.all(), all=True
+    )
+    if not include_deleted:
+        qs = qs.filter(deleted_at=None)
+    return qs.order_by("-created_at")
+
+
+def get_post_by_id(post_id: int) -> Post | None:
+    for model in [TextPost, ImagePost, VideoPost, PollPost]:
+        post = model.objects.filter(id=post_id).first()
+        if post:
+            return post
+    return None
