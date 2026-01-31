@@ -29,6 +29,35 @@ class PostCommand(ABC):
     def get_post(self) -> Post:
         pass
 
+    def is_undoable(self) -> bool:
+        return True
+
+
+class CreatePostCommand(PostCommand):
+    def __init__(self, user: User, content: str):
+        self.user = user
+        self.content = content
+        self.post = None
+
+    def execute(self) -> bool:
+        self.post = Post(author=self.user, content=self.content)
+        self.post.save()
+        return True
+
+    def undo(self) -> bool:
+        return True
+
+    def get_action_type(self) -> str:
+        return "CREATE"
+
+    def get_post(self) -> Post:
+        if not self.post:
+            raise ValueError("Post has not been created yet")
+        return self.post
+
+    def is_undoable(self) -> bool:
+        return False
+
 
 class UpdatePostCommand(PostCommand):
     def __init__(self, post: Post, new_content: str, old_content: str):
@@ -79,13 +108,14 @@ class CommandInvoker:
         self._history_service = history_service
 
     def execute_command(self, command: PostCommand, user: User) -> bool:
-        old_content = command.get_post().content
         success = command.execute()
+        content = command.get_post().content
         if success:
-            self._history_service.add_to_undo_stack(command.get_post().id, command)
+            if command.is_undoable():
+                self._history_service.add_to_undo_stack(command.get_post().id, command)
             self._history_service.clear_redo_stack(command.get_post().id)
             self._history_service.add_to_history(
-                command.get_post().id, user.id, command.get_action_type(), old_content
+                command.get_post().id, user.id, command.get_action_type(), content
             )
             return True
         return False

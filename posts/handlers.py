@@ -1,8 +1,10 @@
+import logging
+
 from django.contrib.auth import get_user_model
 from django.db.models import QuerySet
 from django.http import HttpRequest
 
-from posts.commands import CommandInvoker, DeletePostCommand, UpdatePostCommand
+from posts.commands import CommandInvoker, CreatePostCommand, DeletePostCommand, UpdatePostCommand
 from posts.factories import PostFactoryRegistry
 from posts.feed_strategies import MostPopularStrategy, OnlyFriendsStrategy
 from posts.models import Post
@@ -10,17 +12,26 @@ from posts.services import CommandHistoryService, NewsFeedService, PostCreationS
 from posts.signals import post_created
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 class CreatePostHandler:
-    def handle(self, user: User, post_type: str, data: dict) -> Post:
-        registry = PostFactoryRegistry()
-        if post_type not in registry.get_available_types():
-            raise ValueError("Unknown post type")
-        post = PostCreationService().create_post(user, post_type, data)
-        post_created.send(sender=CreatePostHandler, user_id=user.id)
-        create_post_service.send_notification(user.id, post_type)
-        return post
+    def handle(self, user: User, post_type: str, data: dict) -> tuple[bool, str | None, Post | None]:
+        try:
+            registry = PostFactoryRegistry()
+            if post_type not in registry.get_available_types():
+                raise ValueError("Unknown post type")
+            post = PostCreationService().create_post(user, post_type, data)
+            # command = CreatePostCommand(user, content)
+            # invoker = CommandInvoker(CommandHistoryService())
+            # invoker.execute_command(command, user)
+
+            post_created.send(sender=CreatePostHandler, user_id=user.id)
+            create_post_service.send_notification(user.id, post_type)
+            return True, None, post
+        except Exception as e:
+            logger.exception(e)
+            return False, "Server error", None
 
 
 class GetPostsHandler:
@@ -51,7 +62,7 @@ class GetPostsHandler:
 
 class UpdatePostHandler:
     def handle(self, user: User, post_id: int, new_content: str) -> tuple[bool, str]:
-        post = Post.objects.get_all_posts().get(pk=post_id)
+        post = Post.objects.get_all_posts().filter(pk=post_id).first()
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted."
         if post.author != user:
@@ -66,7 +77,7 @@ class UpdatePostHandler:
 
 class DeletePostHandler:
     def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = Post.objects.get_all_posts().get(pk=post_id)
+        post = Post.objects.get_all_posts().filter(pk=post_id).first()
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted."
         if post.author != user:
@@ -99,7 +110,7 @@ class UndoPostActionHandler:
         if post.author != user:
             return False, "Only the author can undo the post actions."
         history_service = CommandHistoryService()
-        return history_service.undo_command(user, post_id)
+        return history_service.undo_command(post_id)
 
 
 class RedoPostActionHandler:
@@ -110,4 +121,4 @@ class RedoPostActionHandler:
         if post.author != user:
             return False, "Only the author can redo the post actions."
         history_service = CommandHistoryService()
-        return history_service.redo_command(user, post_id)
+        return history_service.redo_command(post_id)
