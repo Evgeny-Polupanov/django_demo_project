@@ -18,6 +18,10 @@ class PostFactory(ABC):
     def get_post_type(self) -> str:
         pass
 
+    @abstractmethod
+    def get_data_keys(self) -> list[str]:
+        pass
+
     @staticmethod
     def check_antispam(author: User, text: str | None) -> bool:
         if text is None:
@@ -47,6 +51,9 @@ class TextPostFactory(PostFactory):
             post = factory.create_post(author, {"text_content": i})
             posts.append(post)
 
+    def get_data_keys(self) -> list[str]:
+        return ["text_content"]
+
 
 class ImagePostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
@@ -57,6 +64,9 @@ class ImagePostFactory(PostFactory):
 
     def get_post_type(self) -> str:
         return "image"
+
+    def get_data_keys(self) -> list[str]:
+        return ["image", "caption"]
 
 
 class VideoPostFactory(PostFactory):
@@ -69,6 +79,9 @@ class VideoPostFactory(PostFactory):
     def get_post_type(self) -> str:
         return "video"
 
+    def get_data_keys(self) -> list[str]:
+        return ["video_url", "thumbnail", "duration"]
+
 
 class PollPostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
@@ -79,6 +92,9 @@ class PollPostFactory(PostFactory):
 
     def get_post_type(self) -> str:
         return "poll"
+
+    def get_data_keys(self) -> list[str]:
+        return ["question", "options", "expires_at"]
 
 
 class PostFactoryRegistry:

@@ -149,12 +149,12 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
         serializer = self.get_serializer(instance, data=request.data, partial=kwargs.get("partial", False))
         serializer.is_valid(raise_exception=True)
 
-        old_content = instance.content
-        new_content = serializer.validated_data.get("content")
+        old_data = instance
+        new_data = serializer.validated_data
 
-        if new_content and new_content != old_content:
+        if new_data and new_data != old_data:
             handler = UpdatePostHandler()
-            success, error_message = handler.handle(request.user, instance.id, new_content)
+            success, error_message = handler.handle(request.user, instance.id, new_data)
 
             if not success:
                 return Response(
@@ -164,7 +164,7 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
 
             instance.refresh_from_db()
 
-        if not (new_content and new_content != old_content):
+        if not (new_data and new_data != old_data):
             serializer.save()
 
         return Response(serializer.data)

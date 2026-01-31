@@ -8,11 +8,12 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import models
 from django.db.models import Q, QuerySet
+from django.forms import model_to_dict
 from django.http import HttpRequest
 from django.utils import timezone
 
 from friends.models import Friendship
-from posts.commands import DeletePostCommand, PostCommand, UpdatePostCommand
+from posts.commands import CommandInvoker, CreatePostCommand, DeletePostCommand, PostCommand, UpdatePostCommand
 from posts.factories import PostFactoryRegistry
 
 if TYPE_CHECKING:
@@ -184,8 +185,8 @@ class CommandHistoryService:
             return {
                 "command_type": command.get_action_type(),
                 "post_id": command.get_post().id,
-                "old_content": command.old_content,
-                "new_content": command.new_content,
+                "old_data": command.old_data,
+                "new_data": command.new_data,
             }
         if isinstance(command, DeletePostCommand):
             return {
@@ -199,7 +200,7 @@ class CommandHistoryService:
         post = get_post_by_id(data["post_id"])
 
         if data["command_type"] == "UPDATE":
-            return UpdatePostCommand(post, data["new_content"], data["old_content"])
+            return UpdatePostCommand(post, data["new_data"], data["old_data"])
         if data["command_type"] == "DELETE":
             return DeletePostCommand(post)
         raise TypeError(f"Unknown command type: {data.get('command_type')}")
@@ -241,7 +242,7 @@ class CommandHistoryService:
     def clear_redo_stack(self, post_id: int):
         cache.delete(self._get_redo_key(post_id))
 
-    def add_to_history(self, post_id: int, user_id: int, action_type: str, content: str | None = None):
+    def add_to_history(self, post_id: int, user_id: int, action_type: str):
         history = self.get_post_history(post_id)
         if len(history) >= self.MAX_HISTORY_SIZE:
             history.pop()
@@ -249,7 +250,6 @@ class CommandHistoryService:
             "action_type": action_type,
             "user_id": user_id,
             "performed_at": timezone.now().isoformat(),
-            "content": content,
         }
         history.insert(0, action)
         cache.set(self._get_history_key(post_id), history, timeout=self.STACK_TTL)
@@ -276,12 +276,22 @@ class CommandHistoryService:
 
 class PostCreationService:
     def create_post(self, author: User, post_type: str, data: dict) -> Post:
+        command = CreatePostCommand(author, post_type, data)
+        invoker = CommandInvoker(CommandHistoryService())
+        invoker.execute_command(command, author)
+        return command.get_post()
+
+
+class PostUpdateService:
+    def update_post(self, author: User, post_type: str, post: Post, new_data: dict) -> Post:
         post_factory_registry = PostFactoryRegistry()
         factory = post_factory_registry.get_factory(post_type)
-        post = factory.create_post(author, data)
-        post.full_clean()
-        post.save()
-        return post
+        fields = factory.get_data_keys()
+        post_dict = model_to_dict(post, fields)
+        command = UpdatePostCommand(post, fields, new_data, post_dict)
+        invoker = CommandInvoker(CommandHistoryService())
+        invoker.execute_command(command, author)
+        return command.get_post()
 
 
 bus = PostsEventBus()

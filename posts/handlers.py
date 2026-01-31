@@ -4,11 +4,17 @@ from django.contrib.auth import get_user_model
 from django.db.models import QuerySet
 from django.http import HttpRequest
 
-from posts.commands import CommandInvoker, DeletePostCommand, UpdatePostCommand
+from posts.commands import CommandInvoker, DeletePostCommand
 from posts.factories import PostFactoryRegistry
 from posts.feed_strategies import MostPopularStrategy, OnlyFriendsStrategy
 from posts.models import Post, get_post_by_id
-from posts.services import CommandHistoryService, NewsFeedService, PostCreationService, create_post_service
+from posts.services import (
+    CommandHistoryService,
+    NewsFeedService,
+    PostCreationService,
+    PostUpdateService,
+    create_post_service,
+)
 from posts.signals import post_created
 
 User = get_user_model()
@@ -22,9 +28,6 @@ class CreatePostHandler:
             if post_type not in registry.get_available_types():
                 raise ValueError("Unknown post type")
             post = PostCreationService().create_post(user, post_type, data)
-            # command = CreatePostCommand(user, content)
-            # invoker = CommandInvoker(CommandHistoryService())
-            # invoker.execute_command(command, user)
 
             post_created.send(sender=CreatePostHandler, user_id=user.id)
             create_post_service.send_notification(user.id, post_type)
@@ -61,18 +64,16 @@ class GetPostsHandler:
 
 
 class UpdatePostHandler:
-    def handle(self, user: User, post_id: int, new_content: str) -> tuple[bool, str]:
+    def handle(self, user: User, post_type: str, post_id: int, new_data: dict) -> tuple[bool, str, Post | None]:
         post = get_post_by_id(post_id)
+
         if post is None or post.deleted_at is not None:
-            return False, "Post was deleted."
+            return False, "Post was deleted.", None
         if post.author != user:
-            return False, "Only the author can update the post."
-        if new_content == post.content:
-            return False, "Post content hasn't changed."
-        command = UpdatePostCommand(post, new_content, post.content)
-        invoker = CommandInvoker(CommandHistoryService())
-        invoker.execute_command(command, user)
-        return True, "Post was updated."
+            return False, "Only the author can update the post.", None
+
+        updated_post = PostUpdateService().update_post(user, post_type, post, new_data)
+        return True, "Post was updated.", updated_post
 
 
 class DeletePostHandler:

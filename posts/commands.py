@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
+from posts.factories import PostFactoryRegistry
 from posts.models import Post
 
 if TYPE_CHECKING:
@@ -34,14 +35,17 @@ class PostCommand(ABC):
 
 
 class CreatePostCommand(PostCommand):
-    def __init__(self, user: User, content: str):
+    def __init__(self, user: User, post_type: str, data: dict):
         self.user = user
-        self.content = content
+        self.data = data
         self.post = None
+        post_factory_registry = PostFactoryRegistry()
+        self.factory = post_factory_registry.get_factory(post_type)
 
     def execute(self) -> bool:
-        self.post = Post(author=self.user, content=self.content)
-        self.post.save()
+        post = self.factory.create_post(self.user, self.data)
+        post.full_clean()
+        post.save()
         return True
 
     def undo(self) -> bool:
@@ -60,18 +64,21 @@ class CreatePostCommand(PostCommand):
 
 
 class UpdatePostCommand(PostCommand):
-    def __init__(self, post: Post, new_content: str, old_content: str):
+    def __init__(self, post: Post, field_keys: list[str], new_data: dict, old_data: dict):
         self.post = post
-        self.new_content = new_content
-        self.old_content = old_content
+        self.new_data = new_data
+        self.old_data = old_data
+        self.fields = field_keys
 
     def execute(self) -> bool:
-        self.post.content = self.new_content
+        for field in self.fields:
+            setattr(self.post, field, self.new_data[field])
         self.post.save()
         return True
 
     def undo(self) -> bool:
-        self.post.content = self.old_content
+        for field in self.fields:
+            setattr(self.post, field, self.old_data[field])
         self.post.save()
         return True
 
@@ -109,13 +116,10 @@ class CommandInvoker:
 
     def execute_command(self, command: PostCommand, user: User) -> bool:
         success = command.execute()
-        content = command.get_post().content
         if success:
             if command.is_undoable():
                 self._history_service.add_to_undo_stack(command.get_post().id, command)
             self._history_service.clear_redo_stack(command.get_post().id)
-            self._history_service.add_to_history(
-                command.get_post().id, user.id, command.get_action_type(), content
-            )
+            self._history_service.add_to_history(command.get_post().id, user.id, command.get_action_type())
             return True
         return False
