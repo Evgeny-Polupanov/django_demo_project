@@ -53,8 +53,8 @@ class Post(models.Model):
         BLOCKED = "BLOCKED"
 
     visibility = models.CharField(choices=VisibilityTypes, default=VisibilityTypes.PUBLIC)
-    author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="posts")
-    tags = models.ManyToManyField(Tag, related_name="posts", blank=True)
+    author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="%(class)s_posts")
+    tags = models.ManyToManyField(Tag, related_name="%(class)s_posts", blank=True)
     status = models.CharField(choices=Statuses, default=Statuses.NEW)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -173,25 +173,32 @@ class ReactionConnection(models.Model):
     """Модель связи реакции с постом."""
 
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="reactions")
-    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="reactions")
+    post_id = models.PositiveIntegerField()
+    post_type = models.CharField(max_length=20)
     reaction = models.ForeignKey(Reaction, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = "reaction_connection"
         verbose_name_plural = "reaction_connections"
-        unique_together = ("post", "user")
+        unique_together = ("post_id", "user")
 
     def __str__(self):
-        return f"Reaction connection by {self.user} to {self.post}"
+        return f"Reaction connection by {self.user} to {self.post_id}"
 
 
 def get_all_posts(include_deleted=False) -> QuerySet:
-    qs = TextPost.objects.all().union(
-        ImagePost.objects.all(), VideoPost.objects.all(), PollPost.objects.all(), all=True
-    )
-    if not include_deleted:
-        qs = qs.filter(deleted_at=None)
+    if include_deleted:
+        qs = TextPost.objects.all().union(
+            ImagePost.objects.all(), VideoPost.objects.all(), PollPost.objects.all(), all=True
+        )
+    else:
+        qs = TextPost.objects.filter(deleted_at=None).union(
+            ImagePost.objects.filter(deleted_at=None),
+            VideoPost.objects.filter(deleted_at=None),
+            PollPost.objects.filter(deleted_at=None),
+            all=True,
+        )
     return qs.order_by("-created_at")
 
 

@@ -5,7 +5,8 @@ from factory import Faker, Iterator, Sequence
 from factory.django import DjangoModelFactory
 
 from friends.models import Friendship
-from posts.models import Post, get_all_posts
+from posts.factories import TextPostFactory
+from posts.models import Post, get_all_posts, TextPost, ImagePost, VideoPost, PollPost
 from users.models import CustomUser
 
 
@@ -38,7 +39,10 @@ class Command(BaseCommand):
 
         CustomUser.objects.all().delete()
         Friendship.objects.all().delete()
-        get_all_posts().delete()
+        TextPost.objects.all().delete()
+        ImagePost.objects.all().delete()
+        VideoPost.objects.all().delete()
+        PollPost.objects.all().delete()
 
         users = UserFactory.create_batch(20)
         self.stdout.write(self.style.SUCCESS(f"Created {len(users)} users"))
@@ -63,7 +67,7 @@ class Command(BaseCommand):
 
         for user in users:
             num_posts = random.randint(0, 10)
-            PostFactory.create_batch(num_posts, author=user)
+            TextPostFactory.create_batch(num_posts, author=user)
         self.stdout.write(self.style.SUCCESS("Created posts"))
 
         self.stdout.write(self.style.SUCCESS("Database seeding completed!"))

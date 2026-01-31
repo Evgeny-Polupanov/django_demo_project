@@ -39,6 +39,14 @@ class TextPostFactory(PostFactory):
     def get_post_type(self) -> str:
         return "text"
 
+    @staticmethod
+    def create_batch(num_posts: int, author: User):
+        factory = TextPostFactory()
+        posts = []
+        for i in range(num_posts):
+            post = factory.create_post(author, {"text_content": i})
+            posts.append(post)
+
 
 class ImagePostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
