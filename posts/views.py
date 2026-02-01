@@ -57,7 +57,7 @@ class PostListCreateView(generics.ListCreateAPIView):
 
     def get_serializer_class(self):
         if self.request.method == "POST":
-            post_type = self.request.data.get("post_type", "text")
+            post_type = self.request.POST.get("post_type", "text")
             serializer_map = {
                 "text": TextPostSerializer,
                 "image": ImagePostSerializer,
