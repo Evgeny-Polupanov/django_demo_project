@@ -2,15 +2,24 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from users.permissions import IsNotBanned
 
-from .handlers import CreatePostHandler, GetPostsHandler
+from .handlers import (
+    CreatePostHandler,
+    GetPostsHandler,
+    DeletePostHandler,
+    UpdatePostHandler,
+    RestorePostHandler,
+    UndoPostActionHandler,
+    RedoPostActionHandler,
+)
 from .models import Post, Reaction
 from .serializers import PostReactionSerializer, PostSerializer, ReactionSerializer
-from .services import ReactionService, VisibilityError
+from .services import ReactionService, VisibilityError, CommandHistoryService
 
 
 class IsAuthorOrReadOnly(permissions.BasePermission):
@@ -46,28 +55,34 @@ class PostListCreateView(generics.ListCreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         content = serializer.validated_data["content"]
-        is_created, error_message = CreatePostHandler().handle(self.request.user, content)
+        is_created, error_message, post = CreatePostHandler().handle(self.request.user, content)
         if not is_created:
             return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail": error_message})
-        return Response(status=status.HTTP_201_CREATED)
+        return Response(status=status.HTTP_201_CREATED, data=PostSerializer(post).data)
+
+    @staticmethod
+    def _get_posts_with_reactions(serializer):
+        data = serializer.data
+        post_ids = [item["id"] for item in data]
+        posts_reactions = ReactionService.get_reactions_by_post_ids(post_ids)
+        for post in data:
+            post["reactions"] = posts_reactions[post["id"]]
+        return data
 
     def list(self, request, *args, **kwargs):
-        queryset = GetPostsHandler(self.request.user, self.request, self.filter_queryset(self.get_queryset())).handle()
+        queryset = GetPostsHandler(self.request, self.filter_queryset(self.get_queryset())).handle()
         if queryset is None:
             return Response("Unknown feed type", status=status.HTTP_400_BAD_REQUEST)
 
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
-            data = serializer.data
-            post_ids = [item["id"] for item in data]
-            posts_reactions = ReactionService.get_reactions_by_post_ids(post_ids)
-            for post in data:
-                post["reactions"] = posts_reactions[post["id"]]
+            data = PostListCreateView._get_posts_with_reactions(serializer)
             return self.get_paginated_response(data)
 
         serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+        data = PostListCreateView._get_posts_with_reactions(serializer)
+        return Response(data)
 
 
 class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -82,8 +97,104 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
-        self.perform_destroy(instance)
-        return Response({"detail": "Post deleted."}, status=status.HTTP_204_NO_CONTENT)
+        handler = DeletePostHandler()
+        success, error_message = handler.handle(request.user, instance.id)
+
+        if not success:
+            return Response(
+                {"detail": error_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response({"detail": "Post deleted"}, status=status.HTTP_204_NO_CONTENT)
+
+    def update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=kwargs.get("partial", False))
+        serializer.is_valid(raise_exception=True)
+
+        old_content = instance.content
+        new_content = serializer.validated_data.get("content")
+
+        if new_content and new_content != old_content:
+            handler = UpdatePostHandler()
+            success, error_message = handler.handle(request.user, instance.id, new_content)
+
+            if not success:
+                return Response(
+                    {"detail": error_message},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            instance.refresh_from_db()
+
+        if not (new_content and new_content != old_content):
+            serializer.save()
+
+        return Response(serializer.data)
+
+
+class PostRestoreView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsNotBanned]
+
+    def post(self, request, pk: int):
+        handler = RestorePostHandler()
+        success, error_message = handler.handle(request.user, pk)
+
+        if not success:
+            return Response({"detail": error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({"detail": "Post restored"}, status=status.HTTP_200_OK)
+
+
+class UndoPostActionView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsNotBanned]
+
+    def post(self, request, pk: int):
+        handler = UndoPostActionHandler()
+        success, error_message = handler.handle(request.user, pk)
+
+        if not success:
+            return Response(
+                {"detail": error_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response({"detail": "Action undone"}, status=status.HTTP_200_OK)
+
+
+class RedoPostActionView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsNotBanned]
+
+    def post(self, request, pk: int):
+        handler = RedoPostActionHandler()
+        success, error_message = handler.handle(request.user, pk)
+
+        if not success:
+            return Response({"detail": error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({"detail": "Action redone"}, status=status.HTTP_200_OK)
+
+
+class PostHistoryView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsNotBanned]
+
+    def get(self, request, pk: int):
+        post = Post.all_objects.filter(id=pk).first()
+        if post is None:
+            return Response({"detail": "Post not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        if post.author != request.user:
+            raise PermissionDenied("You can only view the history of your own posts.")
+
+        history_service = CommandHistoryService()
+        history = history_service.get_post_history(pk)
+
+        return Response({
+            "post_id": pk,
+            "history": history,
+            "count": len(history),
+        })
 
 
 class ReactionView(APIView):

@@ -1,18 +1,27 @@
+import logging
 from collections import defaultdict
 from collections.abc import Callable
 from enum import Enum
+from typing import TYPE_CHECKING
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.db import models
 from django.db.models import Q, QuerySet
 from django.http import HttpRequest
+from django.utils import timezone
 
 from friends.models import Friendship
+from posts.commands import CreatePostCommand, DeletePostCommand, PostCommand, UpdatePostCommand
+
+if TYPE_CHECKING:
+    from posts.feed_strategies import FeedSortingStrategy
 from posts.models import Post, Reaction, ReactionConnection
 from posts.reaction_state import ReactionContext
 from users.services import UsersService
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 class PostsEventBus:
@@ -101,17 +110,28 @@ class NewsFeedService:
         ONLY_FRIENDS = "only_friends"
         MOST_POPULAR = "most_popular"
 
-    def __init__(self, user: User, request: HttpRequest, queryset: QuerySet[Post]):
-        self.user = user
+    def __init__(self, request: HttpRequest, queryset: QuerySet[Post]):
+        self.user = request.user
         self.request = request
         self.queryset = queryset
 
+    @staticmethod
+    def get_friends_ids_by_user(user: User) -> list[int]:
+        if user.is_anonymous:
+            return []
+        friendships = Friendship.objects.filter(
+            Q(from_user=user) | Q(to_user=user), status=Friendship.StatusChoices.ACCEPTED
+        )
+        friends_ids = []
+        for friendship in friendships:
+            if friendship.from_user.id == user.id:
+                friends_ids.append(friendship.to_user_id)
+            else:
+                friends_ids.append(friendship.from_user_id)
+        return friends_ids
+
     def get_visible_posts(self) -> QuerySet[Post] | None:
         queryset = self.queryset
-
-        feed_type = self.request.GET.get("feed_type", self.FeedTypes.MOST_POPULAR)
-        if feed_type not in self.FeedTypes:
-            return None
 
         author = self.request.GET.getlist("author", None)
         if author:
@@ -124,22 +144,133 @@ class NewsFeedService:
         if self.user.is_anonymous:
             return queryset.filter(visibility=Post.VisibilityTypes.PUBLIC, status=Post.Statuses.CHECKED)
 
-        friendships = Friendship.objects.filter(
-            Q(from_user=self.user) | Q(to_user=self.user), status=Friendship.StatusChoices.ACCEPTED
-        )
-        friend_ids = []
-        for friendship in friendships:
-            if friendship.from_user.id == self.user.id:
-                friend_ids.append(friendship.to_user_id)
-            else:
-                friend_ids.append(friendship.from_user_id)
+        friends_ids = NewsFeedService.get_friends_ids_by_user(self.user)
 
         return queryset.filter(
             Q(author=self.user)
             | Q(visibility=Post.VisibilityTypes.PUBLIC)
-            | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friend_ids),
+            | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friends_ids),
             status=Post.Statuses.CHECKED,
         )
+
+    def get_posts(self, base_queryset: QuerySet[Post], strategy: "FeedSortingStrategy") -> QuerySet[Post]:
+        return strategy.get_queryset(self.user, base_queryset)
+
+
+class CommandHistoryService:
+    UNDO_STACK_PREFIX = "post:undo:{post_id}"
+    REDO_STACK_PREFIX = "post:redo:{post_id}"
+    HISTORY_PREFIX = "post:history:{post_id}"
+    MAX_STACK_SIZE = 10
+    MAX_HISTORY_SIZE = 10
+    STACK_TTL = 86_400
+
+    @classmethod
+    def _get_undo_key(cls, post_id: int) -> str:
+        return cls.UNDO_STACK_PREFIX.format(post_id=post_id)
+
+    @classmethod
+    def _get_redo_key(cls, post_id: int) -> str:
+        return cls.REDO_STACK_PREFIX.format(post_id=post_id)
+
+    @classmethod
+    def _get_history_key(cls, post_id: int) -> str:
+        return cls.HISTORY_PREFIX.format(post_id=post_id)
+
+    @staticmethod
+    def _serialize_command(command: PostCommand) -> dict:
+        if isinstance(command, UpdatePostCommand):
+            return {
+                "command_type": command.get_action_type(),
+                "post_id": command.get_post().id,
+                "old_content": command.old_content,
+                "new_content": command.new_content,
+            }
+        if isinstance(command, DeletePostCommand):
+            return {
+                "command_type": command.get_action_type(),
+                "post_id": command.get_post().id,
+            }
+        raise TypeError("Unknown command")
+
+    @staticmethod
+    def _deserialize_command(data: dict) -> PostCommand:
+        post = Post.all_objects.filter(id=data["post_id"]).first()
+
+        if data["command_type"] == "UPDATE":
+            return UpdatePostCommand(post, data["new_content"], data["old_content"])
+        if data["command_type"] == "DELETE":
+            return DeletePostCommand(post)
+        raise TypeError(f"Unknown command type: {data.get('command_type')}")
+
+    def add_to_undo_stack(self, post_id: int, command: PostCommand):
+        serialized_command = self._serialize_command(command)
+        cached_commands = cache.get(self._get_undo_key(post_id), [])
+        if len(cached_commands) >= self.MAX_STACK_SIZE:
+            cached_commands.pop(0)
+        cached_commands.append(serialized_command)
+        cache.set(self._get_undo_key(post_id), cached_commands, timeout=self.STACK_TTL)
+        logger.info(f"Current undo stack: {cached_commands}")
+
+    def pop_from_undo_stack(self, post_id: int) -> PostCommand | None:
+        cached_commands = cache.get(self._get_undo_key(post_id), [])
+        if len(cached_commands) == 0:
+            return None
+        command = cached_commands.pop()
+        cache.set(self._get_undo_key(post_id), cached_commands, timeout=self.STACK_TTL)
+        logger.info(f"Current undo stack: {cached_commands}")
+        return self._deserialize_command(command)
+
+    def add_to_redo_stack(self, post_id: int, command: PostCommand):
+        serialized_command = self._serialize_command(command)
+        cached_commands = cache.get(self._get_redo_key(post_id), [])
+        cached_commands.append(serialized_command)
+        cache.set(self._get_redo_key(post_id), cached_commands, timeout=self.STACK_TTL)
+        logger.info(f"Current redo stack: {cached_commands}")
+
+    def pop_from_redo_stack(self, post_id: int) -> PostCommand | None:
+        cached_commands = cache.get(self._get_redo_key(post_id), [])
+        if len(cached_commands) == 0:
+            return None
+        command = cached_commands.pop()
+        cache.set(self._get_redo_key(post_id), cached_commands, timeout=self.STACK_TTL)
+        logger.info(f"Current redo stack: {cached_commands}")
+        return self._deserialize_command(command)
+
+    def clear_redo_stack(self, post_id: int):
+        cache.delete(self._get_redo_key(post_id))
+
+    def add_to_history(self, post_id: int, user_id: int, action_type: str, content: str | None = None):
+        history = self.get_post_history(post_id)
+        if len(history) >= self.MAX_HISTORY_SIZE:
+            history.pop()
+        action = {
+            "action_type": action_type,
+            "user_id": user_id,
+            "performed_at": timezone.now().isoformat(),
+            "content": content,
+        }
+        history.insert(0, action)
+        cache.set(self._get_history_key(post_id), history, timeout=self.STACK_TTL)
+
+    def get_post_history(self, post_id: int) -> list[dict]:
+        return cache.get(self._get_history_key(post_id), [])
+
+    def undo_command(self, post_id: int) -> tuple[bool, str]:
+        last_command = self.pop_from_undo_stack(post_id)
+        if last_command is None:
+            return False, "No action."
+        last_command.undo()
+        self.add_to_redo_stack(post_id, last_command)
+        return True, "The action was undone."
+
+    def redo_command(self, post_id: int) -> tuple[bool, str]:
+        last_command = self.pop_from_redo_stack(post_id)
+        if last_command is None:
+            return False, "No action."
+        last_command.execute()
+        self.add_to_undo_stack(post_id, last_command)
+        return True, "The action was redone."
 
 
 bus = PostsEventBus()
