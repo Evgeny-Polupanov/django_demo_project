@@ -1,15 +1,18 @@
 from abc import ABC, abstractmethod
 
 from django.contrib.auth import get_user_model
+from rest_framework.exceptions import ValidationError
 
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
-from posts.models import ImagePost, PollPost, Post, TextPost, VideoPost
+from posts.models import ImagePost, PollPost, Post, TextPost, VideoPost, get_post_by_id
 
 User = get_user_model()
 
 
 class PostFactory(ABC):
+    model: Post
+
     @abstractmethod
     def create_post(self, author: User, validated_data: dict) -> Post | None:
         pass
@@ -32,32 +35,53 @@ class PostFactory(ABC):
             return False
         return True
 
+    def update_post(self, post_id: int, validated_data: dict) -> Post:
+        post: Post = get_post_by_id(post_id, self.get_post_type())
+        validated_set = set(validated_data.keys())
+        supported_keys_set = set(self.get_data_keys())
+        if validated_set - supported_keys_set:
+            raise ValidationError("Invalid keys are found")
+        for field in self.get_data_keys():
+            if field in validated_data:
+                setattr(post, field, validated_data[field])
+        post.full_clean()
+        post.save()
+        return post
+
 
 class TextPostFactory(PostFactory):
+    model = TextPost
+
     def create_post(self, author, validated_data: dict) -> TextPost | None:
-        post = TextPost(author=author, **validated_data)
+        post = self.build(author, validated_data)
         if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("text_content")):
+            post.full_clean()
+            post.save()
             return post
         return None
 
     def get_post_type(self) -> str:
         return "text"
 
-    @staticmethod
-    def create_batch(num_posts: int, author: User):
-        factory = TextPostFactory()
+    def build(self, author: User, validated_data: dict) -> Post:
+        return self.model(author=author, **validated_data)
+
+    def create_batch(self, num_posts: int, author: User):
         posts = []
         for i in range(num_posts):
-            post = factory.create_post(author, {"text_content": i})
+            post = self.build(author, {"text_content": i})
             posts.append(post)
+        return TextPost.objects.bulk_create(posts, 50)
 
     def get_data_keys(self) -> list[str]:
         return ["text_content"]
 
 
 class ImagePostFactory(PostFactory):
+    model = ImagePost
+
     def create_post(self, author, validated_data: dict) -> Post | None:
-        post = ImagePost(author=author, **validated_data)
+        post = self.model(author=author, **validated_data)
         if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("caption")):
             return post
         return None
@@ -70,8 +94,10 @@ class ImagePostFactory(PostFactory):
 
 
 class VideoPostFactory(PostFactory):
+    model = VideoPost
+
     def create_post(self, author, validated_data: dict) -> Post | None:
-        post = VideoPost(author=author, **validated_data)
+        post = self.model(author=author, **validated_data)
         if post.validate_content():
             return post
         return None
@@ -84,8 +110,10 @@ class VideoPostFactory(PostFactory):
 
 
 class PollPostFactory(PostFactory):
+    model = PollPost
+
     def create_post(self, author, validated_data: dict) -> Post | None:
-        post = PollPost(author=author, **validated_data)
+        post = self.model(author=author, **validated_data)
         if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("question")):
             return post
         return None

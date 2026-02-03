@@ -43,9 +43,7 @@ class CreatePostCommand(PostCommand):
         self.factory = post_factory_registry.get_factory(post_type)
 
     def execute(self) -> bool:
-        post = self.factory.create_post(self.user, self.data)
-        post.full_clean()
-        post.save()
+        self.post = self.factory.create_post(self.user, self.data)
         return True
 
     def undo(self) -> bool:
