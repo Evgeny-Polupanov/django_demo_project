@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Post, Reaction, ReactionConnection
+from .models import Reaction
 
 
 class PostSerializer(serializers.Serializer):

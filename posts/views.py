@@ -64,22 +64,20 @@ class PostListCreateView(generics.ListCreateAPIView):
                 "video": VideoPostSerializer,
                 "poll": PollPostSerializer,
             }
-            return serializer_map.get(post_type, PostSerializer)
+            return serializer_map.get(post_type)
 
         if hasattr(self, "get_object"):
-            try:
-                obj = self.get_object()
-                if isinstance(obj, TextPost):
-                    return TextPostSerializer
-                if isinstance(obj, ImagePost):
-                    return ImagePostSerializer
-                if isinstance(obj, VideoPost):
-                    return VideoPostSerializer
-                if isinstance(obj, PollPost):
-                    return PollPostSerializer
-            except:
-                print("Unknown post type")
-        return PostSerializer
+            obj = self.get_object()
+            if isinstance(obj, TextPost):
+                return TextPostSerializer
+            if isinstance(obj, ImagePost):
+                return ImagePostSerializer
+            if isinstance(obj, VideoPost):
+                return VideoPostSerializer
+            if isinstance(obj, PollPost):
+                return PollPostSerializer
+            raise ValueError("Unknown post type")
+        return None
 
     def get_permissions(self):
         if self.request.method == "POST":
@@ -250,14 +248,18 @@ class ReactionConnectionView(APIView):
     def post(self, request):
         serializer = PostReactionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        post_id, reaction_id = serializer.validated_data["post_id"], serializer.validated_data["reaction_id"]
+        post_type, post_id, reaction_id = (
+            serializer.validated_data["post_type"],
+            serializer.validated_data["post_id"],
+            serializer.validated_data["reaction_id"],
+        )
 
         post = get_object_or_404(Post, pk=post_id)
         reaction = get_object_or_404(Reaction, pk=reaction_id)
 
         reaction_service = ReactionService(request.user)
         try:
-            reaction_connection = reaction_service.toggle_reaction(post=post, reaction=reaction)
+            reaction_connection = reaction_service.toggle_reaction(post_type=post_type, post=post, reaction=reaction)
         except VisibilityError:
             return Response(status=status.HTTP_403_FORBIDDEN)
 

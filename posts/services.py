@@ -77,10 +77,10 @@ class ReactionService:
         if not is_visible:
             raise VisibilityError
 
-    def toggle_reaction(self, post: Post, reaction: Reaction):
+    def toggle_reaction(self, post_type: str, post: Post, reaction: Reaction):
         self._validate_visibility(post)
 
-        reaction_context = ReactionContext(self.user, post, reaction)
+        reaction_context = ReactionContext(self.user, post_type, post, reaction)
         return reaction_context.toggle_reaction(reaction.pk)
 
     @staticmethod

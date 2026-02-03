@@ -3,7 +3,6 @@ from urllib.parse import urlparse
 from django.contrib.auth import get_user_model
 from django.db import models
 from django.db.models import QuerySet
-from videoembed import Embedder
 
 from users.models import CustomUser
 
@@ -155,9 +154,7 @@ class VideoPost(Post):
             return False
 
     def get_display_content(self):
-        embedder = Embedder()
-        video = embedder(self.video_url)
-        return video.embed_code
+        return self.video_url
 
 
 class PollPost(Post):
