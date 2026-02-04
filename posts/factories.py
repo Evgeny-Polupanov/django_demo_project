@@ -5,7 +5,8 @@ from rest_framework.exceptions import ValidationError
 
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
-from posts.models import ImagePost, PollPost, Post, TextPost, VideoPost, get_post_by_id
+from posts.models import ImagePost, PollPost, Post, TextPost, VideoPost
+from posts.utils import get_post
 
 User = get_user_model()
 
@@ -36,7 +37,7 @@ class PostFactory(ABC):
         return True
 
     def update_post(self, post_id: int, validated_data: dict) -> Post:
-        post: Post = get_post_by_id(post_id, self.get_post_type())
+        post: Post = get_post(self.get_post_type(), post_id)
         validated_set = set(validated_data.keys())
         supported_keys_set = set(self.get_data_keys())
         if validated_set - supported_keys_set:

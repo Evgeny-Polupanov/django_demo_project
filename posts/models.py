@@ -211,10 +211,11 @@ def get_all_posts(include_deleted=False) -> QuerySet:
     return qs.order_by("-created_at")
 
 
-# TODO provide post_type as well to avoid ID clashes
-def get_post_by_id(post_id: int) -> Post | None:
-    for model in [TextPost, ImagePost, VideoPost, PollPost]:
-        post = model.objects.filter(id=post_id).first()
-        if post:
-            return post
-    return None
+def get_post_model(post_type: str):
+    model_map = {
+        "text": TextPost,
+        "image": ImagePost,
+        "video": VideoPost,
+        "poll": PollPost,
+    }
+    return model_map.get(post_type)

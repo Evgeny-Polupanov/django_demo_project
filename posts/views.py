@@ -17,7 +17,7 @@ from .handlers import (
     UndoPostActionHandler,
     UpdatePostHandler,
 )
-from .models import ImagePost, PollPost, Post, Reaction, TextPost, VideoPost, get_all_posts, get_post_by_id
+from .models import ImagePost, PollPost, Reaction, TextPost, VideoPost, get_all_posts
 from .serializers import (
     ImagePostSerializer,
     PollPostSerializer,
@@ -28,6 +28,7 @@ from .serializers import (
     VideoPostSerializer,
 )
 from .services import CommandHistoryService, ReactionService, VisibilityError
+from .utils import get_post, get_post_serializer
 
 
 class IsAuthorOrReadOnly(permissions.BasePermission):
@@ -58,13 +59,7 @@ class PostListCreateView(generics.ListCreateAPIView):
     def get_serializer_class(self):
         if self.request.method == "POST":
             post_type = self.request.POST.get("post_type", "text")
-            serializer_map = {
-                "text": TextPostSerializer,
-                "image": ImagePostSerializer,
-                "video": VideoPostSerializer,
-                "poll": PollPostSerializer,
-            }
-            return serializer_map.get(post_type)
+            return get_post_serializer(post_type)
 
         if hasattr(self, "get_object"):
             obj = self.get_object()
@@ -213,8 +208,8 @@ class RedoPostActionView(APIView):
 class PostHistoryView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsNotBanned]
 
-    def get(self, request, pk: int):
-        post = get_post_by_id(pk)
+    def get(self, request, post_type: str, pk: int):
+        post = get_post(post_type, pk)
         if post is None:
             return Response({"detail": "Post not found"}, status=status.HTTP_404_NOT_FOUND)
 
@@ -254,7 +249,9 @@ class ReactionConnectionView(APIView):
             serializer.validated_data["reaction_id"],
         )
 
-        post = get_object_or_404(Post, pk=post_id)
+        post = get_post(post_type, post_id)
+        if post is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
         reaction = get_object_or_404(Reaction, pk=reaction_id)
 
         reaction_service = ReactionService(request.user)

@@ -6,7 +6,7 @@ from factory.django import DjangoModelFactory
 
 from friends.models import Friendship
 from posts.factories import TextPostFactory
-from posts.models import Post, get_all_posts, TextPost, ImagePost, VideoPost, PollPost
+from posts.models import ImagePost, PollPost, TextPost, VideoPost
 from users.models import CustomUser
 
 
@@ -25,7 +25,7 @@ class UserFactory(DjangoModelFactory):
 
 class PostFactory(DjangoModelFactory):
     class Meta:
-        model = Post
+        model = TextPost
 
     author = Iterator(CustomUser.objects.all())
     content = Faker("paragraph", nb_sentences=3)

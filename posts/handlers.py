@@ -7,7 +7,7 @@ from django.http import HttpRequest
 from posts.commands import CommandInvoker, DeletePostCommand
 from posts.factories import PostFactoryRegistry
 from posts.feed_strategies import MostPopularStrategy, OnlyFriendsStrategy
-from posts.models import Post, get_post_by_id
+from posts.models import Post
 from posts.services import (
     CommandHistoryService,
     NewsFeedService,
@@ -16,6 +16,7 @@ from posts.services import (
     create_post_service,
 )
 from posts.signals import post_created
+from posts.utils import get_post
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -65,7 +66,7 @@ class GetPostsHandler:
 
 class UpdatePostHandler:
     def handle(self, user: User, post_type: str, post_id: int, new_data: dict) -> tuple[bool, str, Post | None]:
-        post = get_post_by_id(post_id)
+        post = get_post(post_type, post_id)
 
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted.", None
@@ -77,8 +78,8 @@ class UpdatePostHandler:
 
 
 class DeletePostHandler:
-    def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = get_post_by_id(post_id)
+    def handle(self, user: User, post_type: str, post_id: int) -> tuple[bool, str]:
+        post = get_post(post_type, post_id)
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted."
         if post.author != user:
@@ -90,8 +91,8 @@ class DeletePostHandler:
 
 
 class RestorePostHandler:
-    def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = get_post_by_id(post_id)
+    def handle(self, user: User, post_type: str, post_id: int) -> tuple[bool, str]:
+        post = get_post(post_type, post_id)
         if post is None:
             return False, "Post was deleted permanently."
         if post.deleted_at is None:
@@ -104,8 +105,8 @@ class RestorePostHandler:
 
 
 class UndoPostActionHandler:
-    def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = get_post_by_id(post_id)
+    def handle(self, user: User, post_type: str, post_id: int) -> tuple[bool, str]:
+        post = get_post(post_type, post_id)
         if post is None:
             return False, "Post was deleted permanently."
         if post.author != user:
@@ -115,8 +116,8 @@ class UndoPostActionHandler:
 
 
 class RedoPostActionHandler:
-    def handle(self, user: User, post_id: int) -> tuple[bool, str]:
-        post = get_post_by_id(post_id)
+    def handle(self, user: User, post_type: str, post_id: int) -> tuple[bool, str]:
+        post = get_post(post_type, post_id)
         if post is None:
             return False, "Post was deleted permanently."
         if post.author != user:

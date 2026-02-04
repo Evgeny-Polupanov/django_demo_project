@@ -15,10 +15,11 @@ from django.utils import timezone
 from friends.models import Friendship
 from posts.commands import CommandInvoker, CreatePostCommand, DeletePostCommand, PostCommand, UpdatePostCommand
 from posts.factories import PostFactoryRegistry
+from posts.utils import get_post
 
 if TYPE_CHECKING:
     from posts.feed_strategies import FeedSortingStrategy
-from posts.models import Post, Reaction, ReactionConnection, get_post_by_id
+from posts.models import Post, Reaction, ReactionConnection
 from posts.reaction_state import ReactionContext
 from users.services import UsersService
 
@@ -197,7 +198,7 @@ class CommandHistoryService:
 
     @staticmethod
     def _deserialize_command(data: dict) -> PostCommand:
-        post = get_post_by_id(data["post_id"])
+        post = get_post(data["post_type"], data["post_id"])
 
         if data["command_type"] == "UPDATE":
             return UpdatePostCommand(post, data["new_data"], data["old_data"])
