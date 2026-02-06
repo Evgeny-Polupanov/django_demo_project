@@ -64,7 +64,7 @@ class TextPostFactory(PostFactory):
     def get_post_type(self) -> str:
         return "text"
 
-    def build(self, author: User, validated_data: dict) -> Post:
+    def build(self, author: User, validated_data: dict) -> TextPost:
         return self.model(author=author, **validated_data)
 
     def create_batch(self, num_posts: int, author: User):

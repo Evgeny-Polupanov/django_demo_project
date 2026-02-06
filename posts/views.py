@@ -82,12 +82,12 @@ class PostListCreateView(generics.ListCreateAPIView):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        post_type = serializer.validated_data["post_type"]
-        data = serializer.validated_data["data"]
+        data = serializer.validated_data
+        post_type = request.data["post_type"] or "text"
         is_created, error_message, post = CreatePostHandler().handle(self.request.user, post_type, data)
         if not is_created:
             return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail": error_message})
-        return Response(status=status.HTTP_201_CREATED, data=PostSerializer(post).data)
+        return Response(status=status.HTTP_201_CREATED)
 
     @staticmethod
     def _get_posts_with_reactions(serializer):

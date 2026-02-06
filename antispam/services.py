@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.db.models import Q
 from django.utils import timezone
 
-from posts.models import Post
+from posts.models import TextPost
 
 
 class CheckMessageService:
@@ -19,7 +19,7 @@ class CheckMessageService:
 
 
 class CheckFullContextService:
-    model = Post
+    model = TextPost
 
     WEIGHT = 1
 
@@ -76,7 +76,7 @@ class CheckMessagesSimilarityService(CheckFullContextService):
         for entity in entities:
             other_entities = entities.exclude(id=entity.id)
             for other_entity in other_entities:
-                if self.jaccard_similarity(entity.content, other_entity.content):
+                if self.jaccard_similarity(entity.text_content, other_entity.text_content):
                     entity.status = self.model.Statuses.BLOCKED
                     blocked_entities.append(entity)
                     is_valid = False
@@ -111,7 +111,7 @@ class CheckMessagesHiddenBlacklistWordsService(CheckFullContextService):
         is_valid = True
         blocked_entities = []
         for entity in entities:
-            normalized = self.normalize_masked_text(entity.content)
+            normalized = self.normalize_masked_text(entity.text_content)
             if any(word in normalized for word in CheckBlacklistService.BLACKLIST):
                 entity.status = self.model.Statuses.BLOCKED
                 blocked_entities.append(entity)
@@ -121,15 +121,16 @@ class CheckMessagesHiddenBlacklistWordsService(CheckFullContextService):
 
 
 class CheckMessagesContainingURLsService(CheckFullContextService):
-    url_regex =\
+    url_regex = (
         r"^https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_+\.~#?&//=]*)$"
+    )
 
     def run_check(self):
         entities = self.objects
         is_valid = True
         blocked_entities = []
         for entity in entities:
-            if re.match(self.url_regex, entity.content) is not None:
+            if re.match(self.url_regex, entity.text_content) is not None:
                 entity.status = self.model.Statuses.BLOCKED
                 blocked_entities.append(entity)
                 is_valid = False
