@@ -32,7 +32,7 @@ class VideoPostSerializer(PostSerializer):
 class PollPostSerializer(PostSerializer):
     question = serializers.CharField(max_length=200)
     options = serializers.JSONField(default=list)
-    expires_at = serializers.DateTimeField()
+    expires_at = serializers.DateTimeField(allow_null=True)
 
 
 class ReactionSerializer(serializers.ModelSerializer):

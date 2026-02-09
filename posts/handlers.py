@@ -60,8 +60,8 @@ class GetPostsHandler:
             return None
 
         news_feed_service = NewsFeedService(self.request, self.queryset)
-        base_queryset = news_feed_service.get_visible_posts()
-        return news_feed_service.get_posts(base_queryset, strategy)
+        base_posts: dict = news_feed_service.get_visible_posts()
+        return news_feed_service.get_posts(base_posts, strategy)
 
 
 class UpdatePostHandler:

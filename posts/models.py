@@ -160,7 +160,7 @@ class VideoPost(Post):
 class PollPost(Post):
     question = models.CharField(max_length=200)
     options = models.JSONField(default=list)
-    expires_at = models.DateTimeField(blank=True)
+    expires_at = models.DateTimeField(null=True)
 
     MIN_OPTIONS = 2
     MAX_OPTIONS = 10
@@ -196,19 +196,22 @@ class ReactionConnection(models.Model):
         return f"Reaction connection by {self.user} to {self.post_id}"
 
 
-def get_all_posts(include_deleted=False) -> QuerySet:
+def get_all_posts(include_deleted=False) -> dict:
     if include_deleted:
-        qs = TextPost.objects.all().union(
-            ImagePost.objects.all(), VideoPost.objects.all(), PollPost.objects.all(), all=True
-        )
+        all_posts = {
+            "text": TextPost.objects.all(),
+            "image": ImagePost.objects.all(),
+            "video": VideoPost.objects.all(),
+            "poll": PollPost.objects.all(),
+        }
     else:
-        qs = TextPost.objects.filter(deleted_at=None).union(
-            ImagePost.objects.filter(deleted_at=None),
-            VideoPost.objects.filter(deleted_at=None),
-            PollPost.objects.filter(deleted_at=None),
-            all=True,
-        )
-    return qs.order_by("-created_at")
+        all_posts = {
+            "text": TextPost.objects.filter(deleted_at=None),
+            "image": ImagePost.objects.filter(deleted_at=None),
+            "video": VideoPost.objects.filter(deleted_at=None),
+            "poll": PollPost.objects.filter(deleted_at=None),
+        }
+    return {key: value.order_by("-created_at") for (key, value) in all_posts.items()}
 
 
 def get_post_model(post_type: str):

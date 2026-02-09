@@ -58,7 +58,7 @@ class PostListCreateView(generics.ListCreateAPIView):
 
     def get_serializer_class(self):
         if self.request.method == "POST":
-            post_type = self.request.POST.get("post_type", "text")
+            post_type = self.request.data["post_type"]
             return get_post_serializer(post_type)
 
         if hasattr(self, "get_object"):
@@ -84,6 +84,7 @@ class PostListCreateView(generics.ListCreateAPIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         post_type = request.data["post_type"] or "text"
+        print(post_type)
         is_created, error_message, post = CreatePostHandler().handle(self.request.user, post_type, data)
         if not is_created:
             return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail": error_message})

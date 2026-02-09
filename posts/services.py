@@ -113,10 +113,10 @@ class NewsFeedService:
         ONLY_FRIENDS = "only_friends"
         MOST_POPULAR = "most_popular"
 
-    def __init__(self, request: HttpRequest, queryset: QuerySet[Post]):
+    def __init__(self, request: HttpRequest, posts: dict):
         self.user = request.user
         self.request = request
-        self.queryset = queryset
+        self.posts = posts
 
     @staticmethod
     def get_friends_ids_by_user(user: User) -> list[int]:
@@ -133,30 +133,33 @@ class NewsFeedService:
                 friends_ids.append(friendship.from_user_id)
         return friends_ids
 
-    def get_visible_posts(self) -> QuerySet[Post] | None:
-        queryset = self.queryset
+    def get_visible_posts(self) -> dict:
+        posts = self.posts
+        for post_type, post_queryset in posts:
+            visible_posts = post_queryset
+            author = self.request.GET.getlist("author", None)
+            if author:
+                visible_posts = visible_posts.filter(author__in=author)
 
-        author = self.request.GET.getlist("author", None)
-        if author:
-            queryset = queryset.filter(author__in=author)
+            tag = self.request.GET.getlist("tag", None)
+            if tag:
+                visible_posts = visible_posts.filter(tags__in=tag)
 
-        tag = self.request.GET.getlist("tag", None)
-        if tag:
-            queryset = queryset.filter(tags__in=tag)
+            if self.user.is_anonymous:
+                posts[post_type] = visible_posts.filter(visibility=Post.VisibilityTypes.PUBLIC, status=Post.Statuses.CHECKED)
+                continue
 
-        if self.user.is_anonymous:
-            return queryset.filter(visibility=Post.VisibilityTypes.PUBLIC, status=Post.Statuses.CHECKED)
+            friends_ids = NewsFeedService.get_friends_ids_by_user(self.user)
 
-        friends_ids = NewsFeedService.get_friends_ids_by_user(self.user)
+            posts[post_type] = visible_posts.filter(
+                Q(author=self.user)
+                | Q(visibility=Post.VisibilityTypes.PUBLIC)
+                | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friends_ids),
+                status=Post.Statuses.CHECKED,
+            )
+        return posts
 
-        return queryset.filter(
-            Q(author=self.user)
-            | Q(visibility=Post.VisibilityTypes.PUBLIC)
-            | Q(visibility=Post.VisibilityTypes.FRIENDS, author__in=friends_ids),
-            status=Post.Statuses.CHECKED,
-        )
-
-    def get_posts(self, base_queryset: QuerySet[Post], strategy: "FeedSortingStrategy") -> QuerySet[Post]:
+    def get_posts(self, base_queryset: dict, strategy: "FeedSortingStrategy") -> dict:
         return strategy.get_queryset(self.user, base_queryset)
 
 
