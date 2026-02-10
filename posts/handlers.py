@@ -39,10 +39,10 @@ class CreatePostHandler:
 
 
 class GetPostsHandler:
-    def __init__(self, request: HttpRequest, queryset: QuerySet):
+    def __init__(self, request: HttpRequest, posts: dict):
         self.user = request.user
         self.request = request
-        self.queryset = queryset
+        self.posts = posts
 
     def get_sorting_strategy(self):
         feed_type = self.request.GET.get("feed_type", NewsFeedService.FeedTypes.MOST_POPULAR.value)
@@ -59,8 +59,8 @@ class GetPostsHandler:
         if strategy is None:
             return None
 
-        news_feed_service = NewsFeedService(self.request, self.queryset)
-        base_posts: dict = news_feed_service.get_visible_posts()
+        news_feed_service = NewsFeedService(self.request, self.posts)
+        base_posts = news_feed_service.get_visible_posts()
         return news_feed_service.get_posts(base_posts, strategy)
 
 

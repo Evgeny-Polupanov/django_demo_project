@@ -135,7 +135,7 @@ class NewsFeedService:
 
     def get_visible_posts(self) -> dict:
         posts = self.posts
-        for post_type, post_queryset in posts:
+        for (post_type, post_queryset) in posts.items():
             visible_posts = post_queryset
             author = self.request.GET.getlist("author", None)
             if author:
@@ -159,8 +159,8 @@ class NewsFeedService:
             )
         return posts
 
-    def get_posts(self, base_queryset: dict, strategy: "FeedSortingStrategy") -> dict:
-        return strategy.get_queryset(self.user, base_queryset)
+    def get_posts(self, base_posts: dict, strategy: "FeedSortingStrategy") -> QuerySet[Post]:
+        return strategy.get_queryset(self.user, base_posts)
 
 
 class CommandHistoryService:
