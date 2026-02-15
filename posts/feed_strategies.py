@@ -20,7 +20,7 @@ class OnlyFriendsStrategy(FeedSortingStrategy):
         friends_ids = NewsFeedService.get_friends_ids_by_user(user=user)
         posts = []
         for post_queryset in base_posts.values():
-            posts += post_queryset.filter(author__in=friends_ids).values_list(flat=True)
+            posts += post_queryset.filter(author__in=friends_ids)
         return sorted(posts, key=lambda p: p.created_at, reverse=True)
 
 
@@ -28,5 +28,5 @@ class MostPopularStrategy(FeedSortingStrategy):
     def get_queryset(self, user: User, base_posts: dict) -> list[Post]:
         posts = []
         for post_queryset in base_posts.values():
-            posts += post_queryset.annotate(reactions_count=Count("reactions")).values_list(flat=True)
-        return sorted(posts, key=lambda p: p.reactions_count, reverse=True)
+            posts += post_queryset
+        return sorted(posts, key=lambda p: p.created_at, reverse=True)

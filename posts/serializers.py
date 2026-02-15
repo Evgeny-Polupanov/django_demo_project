@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Reaction
+from .models import Reaction, TextPost, PollPost, VideoPost, ImagePost
 
 
 class PostSerializer(serializers.Serializer):
@@ -33,6 +33,23 @@ class PollPostSerializer(PostSerializer):
     question = serializers.CharField(max_length=200)
     options = serializers.JSONField(default=list)
     expires_at = serializers.DateTimeField(allow_null=True)
+
+
+class BasePostSerializer(serializers.BaseSerializer):
+    fields = "__all__"
+
+    def to_representation(self, instance):
+        if isinstance(instance, TextPost):
+            serializer = TextPostSerializer(instance, context=self.context)
+        elif isinstance(instance, ImagePost):
+            serializer = ImagePostSerializer(instance, context=self.context)
+        elif isinstance(instance, VideoPost):
+            serializer = VideoPostSerializer(instance, context=self.context)
+        elif isinstance(instance, PollPost):
+            serializer = PollPostSerializer(instance, context=self.context)
+        else:
+            raise TypeError("Unknown post type")
+        return serializer.data
 
 
 class ReactionSerializer(serializers.ModelSerializer):

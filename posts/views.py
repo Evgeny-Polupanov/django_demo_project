@@ -26,6 +26,7 @@ from .serializers import (
     ReactionSerializer,
     TextPostSerializer,
     VideoPostSerializer,
+    BasePostSerializer,
 )
 from .services import CommandHistoryService, ReactionService, VisibilityError
 from .utils import get_post, get_post_serializer
@@ -60,19 +61,7 @@ class PostListCreateView(generics.ListCreateAPIView):
         if self.request.method == "POST":
             post_type = self.request.data["post_type"]
             return get_post_serializer(post_type)
-
-        if hasattr(self, "get_object"):
-            obj = self.get_object()
-            if isinstance(obj, TextPost):
-                return TextPostSerializer
-            if isinstance(obj, ImagePost):
-                return ImagePostSerializer
-            if isinstance(obj, VideoPost):
-                return VideoPostSerializer
-            if isinstance(obj, PollPost):
-                return PollPostSerializer
-            raise ValueError("Unknown post type")
-        return None
+        return BasePostSerializer
 
     def get_permissions(self):
         if self.request.method == "POST":
