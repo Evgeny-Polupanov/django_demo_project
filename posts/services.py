@@ -86,7 +86,7 @@ class ReactionService:
 
     @staticmethod
     def get_reactions_by_post_ids(ids: list[int]) -> dict[int, list[dict[str, int]]]:
-        reaction_connections = ReactionConnection.objects.filter(post__in=ids)
+        reaction_connections = ReactionConnection.objects.filter(post_id__in=ids)
         reaction_connections_dict = {}
         for post_id in ids:
             reaction_connections_dict[post_id] = []

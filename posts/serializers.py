@@ -35,9 +35,7 @@ class PollPostSerializer(PostSerializer):
     expires_at = serializers.DateTimeField(allow_null=True)
 
 
-class BasePostSerializer(serializers.BaseSerializer):
-    fields = "__all__"
-
+class BasePostSerializer(PostSerializer):
     def to_representation(self, instance):
         if isinstance(instance, TextPost):
             serializer = TextPostSerializer(instance, context=self.context)
