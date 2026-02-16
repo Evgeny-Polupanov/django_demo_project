@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Reaction, TextPost, PollPost, VideoPost, ImagePost
+from .models import ImagePost, PollPost, Reaction, TextPost, VideoPost
 
 
 class PostSerializer(serializers.Serializer):
@@ -12,15 +12,22 @@ class PostSerializer(serializers.Serializer):
     status = serializers.CharField()
     created_at = serializers.DateTimeField(read_only=True)
     updated_at = serializers.DateTimeField(read_only=True)
+    post_type = serializers.SerializerMethodField()
 
 
 class TextPostSerializer(PostSerializer):
     text_content = serializers.CharField()
 
+    def get_post_type(self, *args, **kwargs):
+        return "text"
+
 
 class ImagePostSerializer(PostSerializer):
     image = serializers.ImageField()
     caption = serializers.CharField(allow_blank=True)
+
+    def get_post_type(self, *args, **kwargs):
+        return "image"
 
 
 class VideoPostSerializer(PostSerializer):
@@ -28,11 +35,17 @@ class VideoPostSerializer(PostSerializer):
     thumbnail = serializers.ImageField(allow_null=True)
     duration = serializers.IntegerField(default=0)
 
+    def get_post_type(self, *args, **kwargs):
+        return "video"
+
 
 class PollPostSerializer(PostSerializer):
     question = serializers.CharField(max_length=200)
     options = serializers.JSONField(default=list)
-    expires_at = serializers.DateTimeField(allow_null=True)
+    expires_at = serializers.DateTimeField(allow_null=True, required=False)
+
+    def get_post_type(self, *args, **kwargs):
+        return "poll"
 
 
 class BasePostSerializer(PostSerializer):

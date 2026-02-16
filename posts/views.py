@@ -59,7 +59,7 @@ class PostListCreateView(generics.ListCreateAPIView):
 
     def get_serializer_class(self):
         if self.request.method == "POST":
-            post_type = self.request.data["post_type"]
+            post_type = self.request.data.get("post_type", "text")
             return get_post_serializer(post_type)
         return BasePostSerializer
 

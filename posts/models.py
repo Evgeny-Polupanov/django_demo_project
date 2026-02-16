@@ -160,7 +160,7 @@ class VideoPost(Post):
 class PollPost(Post):
     question = models.CharField(max_length=200)
     options = models.JSONField(default=list)
-    expires_at = models.DateTimeField(null=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
 
     MIN_OPTIONS = 2
     MAX_OPTIONS = 10

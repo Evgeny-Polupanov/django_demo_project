@@ -84,6 +84,8 @@ class ImagePostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
         post = self.model(author=author, **validated_data)
         if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("caption")):
+            post.full_clean()
+            post.save()
             return post
         return None
 
@@ -100,6 +102,8 @@ class VideoPostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
         post = self.model(author=author, **validated_data)
         if post.validate_content():
+            post.full_clean()
+            post.save()
             return post
         return None
 
@@ -116,6 +120,8 @@ class PollPostFactory(PostFactory):
     def create_post(self, author, validated_data: dict) -> Post | None:
         post = self.model(author=author, **validated_data)
         if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("question")):
+            post.full_clean()
+            post.save()
             return post
         return None
 
