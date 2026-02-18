@@ -159,8 +159,8 @@ class NewsFeedService:
             )
         return posts
 
-    def get_posts(self, base_posts: dict, strategy: "FeedSortingStrategy") -> QuerySet[Post]:
-        return strategy.get_queryset(self.user, base_posts)
+    def get_posts(self, base_posts: dict, strategy: "FeedSortingStrategy") -> list[Post]:
+        return strategy.get_posts_list(self.user, base_posts)
 
 
 class CommandHistoryService:

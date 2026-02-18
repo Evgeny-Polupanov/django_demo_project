@@ -54,9 +54,6 @@ class IsAuthorOrReadOnly(permissions.BasePermission):
 class PostListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.AllowAny]
 
-    def get_queryset(self):
-        return get_all_posts()
-
     def get_serializer_class(self):
         if self.request.method == "POST":
             post_type = self.request.data.get("post_type", "text")
@@ -88,7 +85,8 @@ class PostListCreateView(generics.ListCreateAPIView):
         return data
 
     def list(self, request, *args, **kwargs):
-        queryset = GetPostsHandler(self.request, self.filter_queryset(self.get_queryset())).handle()
+        all_posts = get_all_posts()
+        queryset = GetPostsHandler(self.request, all_posts).handle()
         if queryset is None:
             return Response("Unknown feed type", status=status.HTTP_400_BAD_REQUEST)
 

@@ -11,12 +11,12 @@ User = get_user_model()
 
 class FeedSortingStrategy(ABC):
     @abstractmethod
-    def get_queryset(self, user: User, base_posts: dict) -> list[Post]:
+    def get_posts_list(self, user: User, base_posts: dict) -> list[Post]:
         pass
 
 
 class OnlyFriendsStrategy(FeedSortingStrategy):
-    def get_queryset(self, user: User, base_posts: dict) -> list[Post]:
+    def get_posts_list(self, user: User, base_posts: dict) -> list[Post]:
         friends_ids = NewsFeedService.get_friends_ids_by_user(user=user)
         posts = []
         for post_queryset in base_posts.values():
@@ -25,7 +25,7 @@ class OnlyFriendsStrategy(FeedSortingStrategy):
 
 
 class MostPopularStrategy(FeedSortingStrategy):
-    def get_queryset(self, user: User, base_posts: dict) -> list[Post]:
+    def get_posts_list(self, user: User, base_posts: dict) -> list[Post]:
         posts = []
         for post_queryset in base_posts.values():
             posts += post_queryset
