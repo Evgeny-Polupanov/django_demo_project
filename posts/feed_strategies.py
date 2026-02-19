@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 
 from django.contrib.auth import get_user_model
-from django.db.models.aggregates import Count
 
 from posts.models import Post
 from posts.services import NewsFeedService, ReactionService
@@ -31,4 +30,5 @@ class MostPopularStrategy(FeedSortingStrategy):
             reactions = reactions_dict.get(post.id, [])
             total = sum(r["count"] for r in reactions)
             return total, post.created_at
+
         return sorted(base_posts, key=popularity_key, reverse=True)

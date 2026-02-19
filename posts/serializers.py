@@ -75,3 +75,4 @@ class ReactionSerializer(serializers.ModelSerializer):
 class PostReactionSerializer(serializers.Serializer):
     post_id = serializers.IntegerField()
     reaction_id = serializers.IntegerField()
+    post_type = serializers.CharField()
