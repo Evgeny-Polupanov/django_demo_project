@@ -61,7 +61,8 @@ class GetPostsHandler:
 
         news_feed_service = NewsFeedService(self.request, self.posts)
         base_posts = news_feed_service.get_visible_posts()
-        return news_feed_service.get_posts(base_posts, strategy)
+        posts_list = news_feed_service.merge_posts_to_feed(base_posts)
+        return news_feed_service.apply_sorting_strategy(posts_list, strategy)
 
 
 class UpdatePostHandler:

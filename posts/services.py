@@ -159,8 +159,14 @@ class NewsFeedService:
             )
         return posts
 
-    def get_posts(self, base_posts: dict, strategy: "FeedSortingStrategy") -> list[Post]:
-        return strategy.get_posts_list(self.user, base_posts)
+    def merge_posts_to_feed(self, posts: dict) -> list[Post]:
+        all_posts = []
+        for post_queryset in posts.values():
+            all_posts.extend(post_queryset)
+        return all_posts
+
+    def apply_sorting_strategy(self, posts: list[Post], strategy: "FeedSortingStrategy") -> list[Post]:
+        return strategy.sort(self.user, posts)
 
 
 class CommandHistoryService:
