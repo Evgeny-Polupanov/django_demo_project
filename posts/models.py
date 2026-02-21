@@ -190,7 +190,7 @@ class ReactionConnection(models.Model):
     class Meta:
         verbose_name = "reaction_connection"
         verbose_name_plural = "reaction_connections"
-        unique_together = ("post_id", "user")
+        unique_together = ("post_id", "post_type", "user")
 
     def __str__(self):
         return f"Reaction connection by {self.user} to {self.post_id}"
@@ -222,3 +222,15 @@ def get_post_model(post_type: str):
         "poll": PollPost,
     }
     return model_map.get(post_type)
+
+def get_post_type(post: Post):
+    types_map = {
+        TextPost: "text",
+        ImagePost: "image",
+        VideoPost: "video",
+        PollPost: "poll",
+    }
+    for model, post_type in types_map.items():
+        if isinstance(post, model):
+            return post_type
+    return None

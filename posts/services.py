@@ -85,21 +85,23 @@ class ReactionService:
         return reaction_context.toggle_reaction(reaction.pk)
 
     @staticmethod
-    def get_reactions_by_post_ids(ids: list[int]) -> dict[int, list[dict[str, int]]]:
+    def get_reactions_by_post_ids_and_types(ids_with_types: list[tuple[int, str]]) -> dict[str, list[dict[str, int]]]:
+        ids = [item[0] for item in ids_with_types]
         reaction_connections = ReactionConnection.objects.filter(post_id__in=ids)
         reaction_connections_dict = {}
-        for post_id in ids:
-            reaction_connections_dict[post_id] = []
+        for post_id, post_type in ids_with_types:
+            dict_key = str(post_id) + "_" + post_type
+            reaction_connections_dict[dict_key] = []
             for rc in reaction_connections:
-                if rc.post_id == post_id:
+                if rc.post_type == post_type and rc.post_id == post_id:
                     rc_item = next(
-                        (item for item in reaction_connections_dict[post_id] if item["reaction_id"] == rc.reaction_id),
+                        (item for item in reaction_connections_dict[dict_key] if item["reaction_id"] == rc.reaction_id),
                         None,
                     )
                     if rc_item:
                         rc_item["count"] += 1
                     else:
-                        reaction_connections_dict[post_id].append(
+                        reaction_connections_dict[dict_key].append(
                             {
                                 "reaction_id": rc.reaction_id,
                                 "count": 1,

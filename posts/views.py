@@ -17,7 +17,7 @@ from .handlers import (
     UndoPostActionHandler,
     UpdatePostHandler,
 )
-from .models import ImagePost, PollPost, Reaction, TextPost, VideoPost, get_all_posts
+from .models import ImagePost, PollPost, Reaction, TextPost, VideoPost, get_all_posts, get_post_type
 from .serializers import (
     ImagePostSerializer,
     PollPostSerializer,
@@ -78,10 +78,10 @@ class PostListCreateView(generics.ListCreateAPIView):
     @staticmethod
     def _get_posts_with_reactions(serializer):
         data = serializer.data
-        post_ids = [item["id"] for item in data]
-        posts_reactions = ReactionService.get_reactions_by_post_ids(post_ids)
+        post_ids_and_types = [(item["id"], item["post_type"]) for item in data]
+        posts_reactions = ReactionService.get_reactions_by_post_ids_and_types(post_ids_and_types)
         for post in data:
-            post["reactions"] = posts_reactions[post["id"]]
+            post["reactions"] = posts_reactions[str(post["id"]) + "_" + post["post_type"]]
         return data
 
     def list(self, request, *args, **kwargs):

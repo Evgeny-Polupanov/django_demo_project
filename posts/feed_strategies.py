@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 from django.contrib.auth import get_user_model
 
-from posts.models import Post
+from posts.models import Post, get_post_type
 from posts.services import NewsFeedService, ReactionService
 
 User = get_user_model()
@@ -23,11 +23,11 @@ class OnlyFriendsStrategy(FeedSortingStrategy):
 
 class MostPopularStrategy(FeedSortingStrategy):
     def sort(self, user: User, base_posts: list[Post]) -> list[Post]:
-        post_ids = [post.id for post in base_posts]
-        reactions_dict = ReactionService.get_reactions_by_post_ids(post_ids)
+        post_ids_and_types = [(post.id, get_post_type(post)) for post in base_posts]
+        reactions_dict = ReactionService.get_reactions_by_post_ids_and_types(post_ids_and_types)
 
         def popularity_key(post: Post):
-            reactions = reactions_dict.get(post.id, [])
+            reactions = reactions_dict.get(str(post.id) + "_" + get_post_type(post), [])
             total = sum(r["count"] for r in reactions)
             return total, post.created_at
 
