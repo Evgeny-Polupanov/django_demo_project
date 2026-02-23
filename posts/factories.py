@@ -67,13 +67,6 @@ class TextPostFactory(PostFactory):
     def build(self, author: User, validated_data: dict) -> TextPost:
         return self.model(author=author, **validated_data)
 
-    def create_batch(self, num_posts: int, author: User):
-        posts = []
-        for i in range(num_posts):
-            post = self.build(author, {"text_content": i})
-            posts.append(post)
-        return TextPost.objects.bulk_create(posts, 50)
-
     def get_data_keys(self) -> list[str]:
         return ["text_content"]
 
