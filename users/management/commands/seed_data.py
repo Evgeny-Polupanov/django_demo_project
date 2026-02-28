@@ -2,7 +2,7 @@ import random
 
 from django.core.management.base import BaseCommand
 from factory import Faker, Iterator, Sequence
-from factory.django import DjangoModelFactory
+from factory.django import DjangoModelFactory, ImageField
 
 from friends.models import Friendship
 from posts.models import ImagePost, PollPost, Post, Reaction, ReactionConnection, TextPost, VideoPost
@@ -32,6 +32,29 @@ class TextPostFactory(DjangoModelFactory):
     status = Post.Statuses.CHECKED
 
 
+class ImagePostFactory(DjangoModelFactory):
+    class Meta:
+        model = ImagePost
+
+    author = Iterator(CustomUser.objects.all())
+    image = ImageField(color="blue", filename="example.jpg")
+    caption = Faker("paragraph", nb_sentences=3)
+    visibility = Post.VisibilityTypes.PUBLIC
+    status = Post.Statuses.CHECKED
+
+
+class VideoPostFactory(DjangoModelFactory):
+    class Meta:
+        model = VideoPost
+
+    author = Iterator(CustomUser.objects.all())
+    video_url = Faker("url")
+    thumbnail = ImageField(color="blue", filename="example.jpg")
+    duration = Faker("pyint")
+    visibility = Post.VisibilityTypes.PUBLIC
+    status = Post.Statuses.CHECKED
+
+
 class PollPostFactory(DjangoModelFactory):
     class Meta:
         model = PollPost
@@ -55,6 +78,8 @@ class Command(BaseCommand):
         ImagePost.objects.all().delete()
         VideoPost.objects.all().delete()
         PollPost.objects.all().delete()
+        Reaction.objects.all().delete()
+        ReactionConnection.objects.all().delete()
 
         users = UserFactory.create_batch(20)
         self.stdout.write(self.style.SUCCESS(f"Created {len(users)} users"))
@@ -79,7 +104,9 @@ class Command(BaseCommand):
 
         poll_post_random_float = 0.5
         for user in users:
-            TextPostFactory.create_batch(random.randint(1, 5), author=user)
+            TextPostFactory.create_batch(random.randint(1, 3), author=user)
+            ImagePostFactory.create_batch(random.randint(1, 3), author=user)
+            VideoPostFactory.create_batch(random.randint(1, 3), author=user)
             if random.random() > poll_post_random_float:
                 PollPostFactory.create_batch(random.randint(1, 3), author=user)
 
