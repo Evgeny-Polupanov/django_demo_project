@@ -29,7 +29,7 @@ from .serializers import (
     BasePostSerializer,
 )
 from .services import CommandHistoryService, ReactionService, VisibilityError
-from .utils import get_post, get_post_serializer
+from .utils import get_post, get_post_serializer, get_post_reactions_key
 
 
 class IsAuthorOrReadOnly(permissions.BasePermission):
@@ -81,7 +81,7 @@ class PostListCreateView(generics.ListCreateAPIView):
         post_ids_and_types = [(item["id"], item["post_type"]) for item in data]
         posts_reactions = ReactionService.get_reactions_by_post_ids_and_types(post_ids_and_types)
         for post in data:
-            post["reactions"] = posts_reactions[str(post["id"]) + "_" + post["post_type"]]
+            post["reactions"] = posts_reactions[get_post_reactions_key(post["id"], post["post_type"])]
         return data
 
     def list(self, request, *args, **kwargs):

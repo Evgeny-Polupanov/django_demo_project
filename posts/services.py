@@ -15,7 +15,7 @@ from django.utils import timezone
 from friends.models import Friendship
 from posts.commands import CommandInvoker, CreatePostCommand, DeletePostCommand, PostCommand, UpdatePostCommand
 from posts.factories import PostFactoryRegistry
-from posts.utils import get_post
+from posts.utils import get_post, get_post_reactions_key
 
 if TYPE_CHECKING:
     from posts.feed_strategies import FeedSortingStrategy
@@ -90,7 +90,7 @@ class ReactionService:
         reaction_connections = ReactionConnection.objects.filter(post_id__in=ids)
         reaction_connections_dict = {}
         for post_id, post_type in ids_with_types:
-            dict_key = str(post_id) + "_" + post_type
+            dict_key = get_post_reactions_key(post_id, post_type)
             reaction_connections_dict[dict_key] = []
             for rc in reaction_connections:
                 if rc.post_type == post_type and rc.post_id == post_id:
