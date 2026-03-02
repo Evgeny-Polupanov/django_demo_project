@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import models
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.forms import model_to_dict
 from django.http import HttpRequest
 from django.utils import timezone
@@ -86,27 +86,21 @@ class ReactionService:
 
     @staticmethod
     def get_reactions_by_post_ids_and_types(ids_with_types: list[tuple[int, str]]) -> dict[str, list[dict[str, int]]]:
-        ids = [item[0] for item in ids_with_types]
-        reaction_connections = ReactionConnection.objects.filter(post_id__in=ids)
-        reaction_connections_dict = {}
+        filters = Q()
         for post_id, post_type in ids_with_types:
-            dict_key = get_post_reactions_key(post_id, post_type)
-            reaction_connections_dict[dict_key] = []
-            for rc in reaction_connections:
-                if rc.post_type == post_type and rc.post_id == post_id:
-                    rc_item = next(
-                        (item for item in reaction_connections_dict[dict_key] if item["reaction_id"] == rc.reaction_id),
-                        None,
-                    )
-                    if rc_item:
-                        rc_item["count"] += 1
-                    else:
-                        reaction_connections_dict[dict_key].append(
-                            {
-                                "reaction_id": rc.reaction_id,
-                                "count": 1,
-                            }
-                        )
+            filters |= Q(post_id=post_id, post_type=post_type)
+        reaction_connections = (
+            ReactionConnection.objects.filter(filters)
+            .values("post_id", "post_type", "reaction_id")
+            .annotate(count=Count("id"))
+        )
+        reaction_connections_dict = defaultdict(list)
+        for rc in reaction_connections:
+            dict_key = get_post_reactions_key(rc["post_id"], rc["post_type"])
+            reaction_connections_dict[dict_key].append({
+                "reaction_id": rc["reaction_id"],
+                "count": rc["count"],
+            })
         return reaction_connections_dict
 
 
