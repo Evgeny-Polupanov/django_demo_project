@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import models
-from django.db.models import Q, QuerySet
+from django.db.models import Q
 from django.forms import model_to_dict
 from django.http import HttpRequest
 from django.utils import timezone
@@ -137,7 +137,7 @@ class NewsFeedService:
 
     def get_visible_posts(self) -> dict:
         posts = self.posts
-        for (post_type, post_queryset) in posts.items():
+        for post_type, post_queryset in posts.items():
             visible_posts = post_queryset
             author = self.request.GET.getlist("author", None)
             if author:
@@ -148,7 +148,9 @@ class NewsFeedService:
                 visible_posts = visible_posts.filter(tags__in=tag)
 
             if self.user.is_anonymous:
-                posts[post_type] = visible_posts.filter(visibility=Post.VisibilityTypes.PUBLIC, status=Post.Statuses.CHECKED)
+                posts[post_type] = visible_posts.filter(
+                    visibility=Post.VisibilityTypes.PUBLIC, status=Post.Statuses.CHECKED
+                )
                 continue
 
             friends_ids = NewsFeedService.get_friends_ids_by_user(self.user)

@@ -198,17 +198,17 @@ class ReactionConnection(models.Model):
 def get_all_posts(include_deleted=False) -> dict:
     if include_deleted:
         all_posts = {
-            "text": TextPost.objects.all(),
-            "image": ImagePost.objects.all(),
-            "video": VideoPost.objects.all(),
-            "poll": PollPost.objects.all(),
+            "text": TextPost.objects.select_related("author").all(),
+            "image": ImagePost.objects.select_related("author").all(),
+            "video": VideoPost.objects.select_related("author").all(),
+            "poll": PollPost.objects.select_related("author").all(),
         }
     else:
         all_posts = {
-            "text": TextPost.objects.filter(deleted_at=None),
-            "image": ImagePost.objects.filter(deleted_at=None),
-            "video": VideoPost.objects.filter(deleted_at=None),
-            "poll": PollPost.objects.filter(deleted_at=None),
+            "text": TextPost.objects.select_related("author").filter(deleted_at=None),
+            "image": ImagePost.objects.select_related("author").filter(deleted_at=None),
+            "video": VideoPost.objects.select_related("author").filter(deleted_at=None),
+            "poll": PollPost.objects.select_related("author").filter(deleted_at=None),
         }
     return {key: value.order_by("-created_at") for (key, value) in all_posts.items()}
 
