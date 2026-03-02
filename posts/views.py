@@ -17,19 +17,15 @@ from .handlers import (
     UndoPostActionHandler,
     UpdatePostHandler,
 )
-from .models import ImagePost, PollPost, Reaction, TextPost, VideoPost, get_all_posts, get_post_type
+from .models import Reaction, get_all_posts
 from .serializers import (
-    ImagePostSerializer,
-    PollPostSerializer,
+    BasePostSerializer,
     PostReactionSerializer,
     PostSerializer,
     ReactionSerializer,
-    TextPostSerializer,
-    VideoPostSerializer,
-    BasePostSerializer,
 )
 from .services import CommandHistoryService, ReactionService, VisibilityError
-from .utils import get_post, get_post_serializer, get_post_reactions_key
+from .utils import get_post, get_post_reactions_key, get_post_serializer
 
 
 class IsAuthorOrReadOnly(permissions.BasePermission):

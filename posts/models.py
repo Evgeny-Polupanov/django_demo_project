@@ -2,7 +2,6 @@ from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
 from django.db import models
-from django.db.models import QuerySet
 
 from users.models import CustomUser
 
@@ -214,23 +213,19 @@ def get_all_posts(include_deleted=False) -> dict:
     return {key: value.order_by("-created_at") for (key, value) in all_posts.items()}
 
 
+POST_TYPE_MAP = {
+    "text": TextPost,
+    "image": ImagePost,
+    "video": VideoPost,
+    "poll": PollPost,
+}
+
 def get_post_model(post_type: str):
-    model_map = {
-        "text": TextPost,
-        "image": ImagePost,
-        "video": VideoPost,
-        "poll": PollPost,
-    }
-    return model_map.get(post_type)
+    return POST_TYPE_MAP.get(post_type)
+
 
 def get_post_type(post: Post):
-    types_map = {
-        TextPost: "text",
-        ImagePost: "image",
-        VideoPost: "video",
-        PollPost: "poll",
-    }
-    for model, post_type in types_map.items():
+    for post_type, model in POST_TYPE_MAP.items():
         if isinstance(post, model):
             return post_type
     return None
