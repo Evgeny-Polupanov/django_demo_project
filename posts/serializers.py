@@ -63,6 +63,11 @@ class BasePostSerializer(PostSerializer):
         return serializer.data
 
 
+class PostDeleteSerializer(serializers.Serializer):
+    post_id = serializers.IntegerField(read_only=True)
+    post_type = serializers.CharField(max_length=10)
+
+
 class ReactionSerializer(serializers.ModelSerializer):
     id = serializers.IntegerField(read_only=True)
     emoji = serializers.CharField(read_only=True)

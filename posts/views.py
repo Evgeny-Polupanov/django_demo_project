@@ -20,6 +20,7 @@ from .handlers import (
 from .models import Reaction, get_all_posts
 from .serializers import (
     BasePostSerializer,
+    PostDeleteSerializer,
     PostReactionSerializer,
     PostSerializer,
     ReactionSerializer,
@@ -86,31 +87,20 @@ class PostListCreateView(generics.ListCreateAPIView):
         if queryset is None:
             return Response("Unknown feed type", status=status.HTTP_400_BAD_REQUEST)
 
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            data = PostListCreateView._get_posts_with_reactions(serializer)
-            return self.get_paginated_response(data)
-
         serializer = self.get_serializer(queryset, many=True)
         data = PostListCreateView._get_posts_with_reactions(serializer)
         return Response(data)
 
 
-class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = get_all_posts()
-    serializer_class = PostSerializer
-    permission_classes = [permissions.AllowAny]
-
-    def get_permissions(self):
-        if self.request.method in ["PUT", "PATCH", "DELETE"]:
-            return [permissions.IsAuthenticated(), IsNotBanned(), IsAuthorOrReadOnly()]
-        return super().get_permissions()
+class PostDeleteView(generics.DestroyAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = PostDeleteSerializer
 
     def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
         handler = DeletePostHandler()
-        success, error_message = handler.handle(request.user, instance.id)
+        success, error_message = handler.handle(
+            request.user, self.request.data.get("post_type"), self.request.data.get("post_id")
+        )
 
         if not success:
             return Response(
@@ -119,6 +109,16 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
             )
 
         return Response({"detail": "Post deleted"}, status=status.HTTP_204_NO_CONTENT)
+
+
+class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = PostSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_permissions(self):
+        if self.request.method in ["PUT", "PATCH", "DELETE"]:
+            return [permissions.IsAuthenticated(), IsNotBanned(), IsAuthorOrReadOnly()]
+        return super().get_permissions()
 
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
