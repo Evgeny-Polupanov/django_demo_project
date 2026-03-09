@@ -1,7 +1,7 @@
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions, status, views
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -22,7 +22,6 @@ from .serializers import (
     BasePostSerializer,
     PostDeleteSerializer,
     PostReactionSerializer,
-    PostSerializer,
     ReactionSerializer,
 )
 from .services import CommandHistoryService, ReactionService, VisibilityError
@@ -92,14 +91,17 @@ class PostListCreateView(generics.ListCreateAPIView):
         return Response(data)
 
 
-class PostDeleteView(generics.DestroyAPIView):
+class PostDeleteView(views.APIView):
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = PostDeleteSerializer
 
-    def destroy(self, request, *args, **kwargs):
+    def get_permissions(self):
+        return [permissions.IsAuthenticated(), IsNotBanned(), IsAuthorOrReadOnly()]
+
+    def post(self, request, *args, **kwargs):
         handler = DeletePostHandler()
         success, error_message = handler.handle(
-            request.user, self.request.data.get("post_type"), self.request.data.get("post_id")
+            request.user, request.data.get("post_type"), request.data.get("post_id")
         )
 
         if not success:
@@ -111,14 +113,32 @@ class PostDeleteView(generics.DestroyAPIView):
         return Response({"detail": "Post deleted"}, status=status.HTTP_204_NO_CONTENT)
 
 
-class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
-    serializer_class = PostSerializer
-    permission_classes = [permissions.AllowAny]
+class PostDetailView(generics.RetrieveAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = BasePostSerializer
 
     def get_permissions(self):
-        if self.request.method in ["PUT", "PATCH", "DELETE"]:
+        return super().get_permissions()
+
+    def get_object(self):
+        return get_post(self.kwargs["type"], self.kwargs["pk"])
+
+
+class PostUpdateView(generics.UpdateAPIView):
+    permission_classes = [permissions.AllowAny]
+    http_method_names = ["put"]
+
+    def get_serializer_class(self):
+        post_type = self.request.data.get("post_type", "text")
+        return get_post_serializer(post_type)
+
+    def get_permissions(self):
+        if self.request.method in ["PUT", "PATCH"]:
             return [permissions.IsAuthenticated(), IsNotBanned(), IsAuthorOrReadOnly()]
         return super().get_permissions()
+
+    def get_object(self):
+        return get_post(self.request.data["post_type"], self.kwargs["pk"])
 
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -130,7 +150,9 @@ class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
 
         if new_data and new_data != old_data:
             handler = UpdatePostHandler()
-            success, error_message = handler.handle(request.user, instance.id, new_data)
+            success, error_message, post = handler.handle(
+                request.user, request.data["post_type"], instance.id, new_data
+            )
 
             if not success:
                 return Response(

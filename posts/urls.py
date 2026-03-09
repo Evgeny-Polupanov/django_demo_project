@@ -6,6 +6,7 @@ from .views import (
     PostHistoryView,
     PostListCreateView,
     PostRestoreView,
+    PostUpdateView,
     ReactionConnectionView,
     ReactionView,
     RedoPostActionView,
@@ -14,7 +15,8 @@ from .views import (
 
 urlpatterns = [
     path("", PostListCreateView.as_view(), name="post-list-create"),
-    path("<int:pk>/", PostDetailView.as_view(), name="post-detail"),
+    path("<int:pk>/", PostUpdateView.as_view(), name="post-update"),
+    path("<str:type>/<int:pk>/", PostDetailView.as_view(), name="post-detail"),
     path("delete/", PostDeleteView.as_view(), name="post-delete"),
     path("<int:pk>/restore/", PostRestoreView.as_view(), name="post-restore"),
     path("<int:pk>/undo/", UndoPostActionView.as_view(), name="post-undo"),

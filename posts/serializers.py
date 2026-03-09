@@ -64,7 +64,7 @@ class BasePostSerializer(PostSerializer):
 
 
 class PostDeleteSerializer(serializers.Serializer):
-    post_id = serializers.IntegerField(read_only=True)
+    post_id = serializers.IntegerField()
     post_type = serializers.CharField(max_length=10)
 
 
