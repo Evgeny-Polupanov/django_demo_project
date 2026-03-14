@@ -1,7 +1,7 @@
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import generics, permissions, status, views
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
+from rest_framework import generics, permissions, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -20,7 +20,6 @@ from .handlers import (
 from .models import Reaction, get_all_posts
 from .serializers import (
     BasePostSerializer,
-    PostDeleteSerializer,
     PostReactionSerializer,
     ReactionSerializer,
 )
@@ -120,6 +119,14 @@ class PostDetailView(generics.RetrieveDestroyAPIView):
         return Response({"detail": "Post deleted"}, status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema_view(
+    put=extend_schema(
+        request=BasePostSerializer,
+    ),
+    patch=extend_schema(
+        request=BasePostSerializer,
+    ),
+)
 class PostUpdateView(generics.UpdateAPIView):
     permission_classes = [permissions.AllowAny]
     serializer_class = BasePostSerializer
@@ -146,9 +153,7 @@ class PostUpdateView(generics.UpdateAPIView):
 
         if new_data and new_data != old_data:
             handler = UpdatePostHandler()
-            success, error_message, post = handler.handle(
-                request.user, self.kwargs["type"], instance.id, new_data
-            )
+            success, error_message, post = handler.handle(request.user, self.kwargs["type"], instance.id, new_data)
 
             if not success:
                 return Response(
@@ -173,9 +178,7 @@ class PostUpdateView(generics.UpdateAPIView):
 
         if new_data and new_data != old_data:
             handler = UpdatePostHandler()
-            success, error_message, post = handler.handle(
-                request.user, self.kwargs["type"], instance.id, new_data
-            )
+            success, error_message, post = handler.handle(request.user, self.kwargs["type"], instance.id, new_data)
 
             if not success:
                 return Response(
