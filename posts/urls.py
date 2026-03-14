@@ -12,6 +12,7 @@ from .views import (
     UndoPostActionView,
 )
 
+
 urlpatterns = [
     path("", PostListCreateView.as_view(), name="post-list-create"),
     path("<str:type>/<int:pk>/", PostDetailView.as_view(), name="post-detail"),

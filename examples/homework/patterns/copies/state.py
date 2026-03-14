@@ -228,9 +228,8 @@ class CancelledState(OrderState):
             self.order.set_state(RefundedState(self.order))
             print(f"Order {self.order.order_id} is returned, money redeemed.")
             return True
-        else:
-            print(f"Order {self.order.order_id} wasn't paid for.")
-            return False
+        print(f"Order {self.order.order_id} wasn't paid for.")
+        return False
 
     def get_status_info(self) -> str:
         return f"Order {self.order.order_id} is cancelled."

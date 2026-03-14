@@ -1,6 +1,8 @@
 from __future__ import annotations
+from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Protocol, Callable
+from typing import Protocol
+
 
 @dataclass(frozen=True)
 class OrderInput:

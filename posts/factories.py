@@ -8,6 +8,7 @@ from antispam.tasks import antispam_full_check
 from posts.models import ImagePost, PollPost, Post, TextPost, VideoPost
 from posts.utils import get_post
 
+
 User = get_user_model()
 
 

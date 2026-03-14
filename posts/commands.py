@@ -7,6 +7,7 @@ from django.utils import timezone
 from posts.factories import PostFactoryRegistry
 from posts.models import Post, get_post_type
 
+
 if TYPE_CHECKING:
     from posts.services import CommandHistoryService
 

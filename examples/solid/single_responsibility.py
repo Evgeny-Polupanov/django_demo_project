@@ -1,7 +1,7 @@
 import logging
 import re
-import sqlite3
 import smtplib
+import sqlite3
 import uuid
 from email.mime.text import MIMEText
 

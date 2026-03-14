@@ -27,6 +27,7 @@ from drf_spectacular.views import (
 
 from project.views import CheckAuthView, get_csrf_token
 
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

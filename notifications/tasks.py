@@ -7,6 +7,7 @@ from django.utils import timezone
 from celery_application import CeleryQueues, app
 from notifications.models import Notification
 
+
 MAX_NOTIFICATIONS_AGE_DAYS = 30
 
 logger = logging.getLogger(__name__)

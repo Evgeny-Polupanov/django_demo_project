@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 
 from posts.models import Post, Reaction, ReactionConnection
 
+
 User = get_user_model()
 
 

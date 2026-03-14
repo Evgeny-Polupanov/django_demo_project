@@ -10,6 +10,7 @@ from .views import (
     SentFriendRequestsListView,
 )
 
+
 urlpatterns = [
     path("", FriendsListView.as_view(), name="friends-list"),
     path("request/", SendFriendRequestView.as_view(), name="send-friend-request"),

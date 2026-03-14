@@ -4,8 +4,9 @@
 import csv
 import json
 from abc import ABC, abstractmethod
-from typing import Iterable
+from collections.abc import Iterable
 from datetime import datetime
+
 
 Order = dict
 
@@ -45,7 +46,7 @@ class JsonlWriter(Writer):
         # у JSONL нет шапки — просто запомним порядок полей
         self._fields = fields
     def write_row(self, row: list[str]) -> None:
-        obj = {name: value for name, value in zip(self._fields, row)}
+        obj = {name: value for name, value in zip(self._fields, row, strict=False)}
         self._f.write(json.dumps(obj, ensure_ascii=False) + "\n")
     def close(self) -> None:
         self._f.close()

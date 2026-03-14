@@ -1,6 +1,8 @@
 from __future__ import annotations
+from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Callable, Generic, TypeVar, Union
+from typing import Generic, TypeVar
+
 
 T = TypeVar("T")
 U = TypeVar("U")
@@ -15,7 +17,6 @@ class Result(Generic[T]):
 
     def is_ok(self) -> bool:
         """Вернёт True, если результат успешный (Ok), иначе False (Err)."""
-        ...
 
     def unwrap(self) -> T:
         """
@@ -23,21 +24,18 @@ class Result(Generic[T]):
         Если это Err — выбросит исходное исключение.
         Используйте, когда вы *уверены*, что это Ok.
         """
-        ...
 
     def unwrap_or(self, default: T) -> T:
         """
         Достаёт значение из Ok, либо возвращает default для Err.
         Удобно, когда есть «безопасное» значение по умолчанию.
         """
-        ...
 
     def unwrap_or_raise(self) -> T:
         """
         То же, что unwrap(), но по смыслу явно подчёркивает:
         если Err — немедленно пробрасываем исключение.
         """
-        ...
 
 
 class Ok(Result[T]):
@@ -110,7 +108,7 @@ class Step(Generic[T, U]):
       - если слева Ok(x) или «сырая» T — применяем функцию к x и упаковываем в Ok;
       - если слева Err(e) — не вызываем функцию и проталкиваем ошибку дальше («коротим»).
     """
-    def __init__(self, fn: Callable[[T], Union[U, Result[U]]]):
+    def __init__(self, fn: Callable[[T], U | Result[U]]):
         """
         :param fn: функция шага, принимает T и возвращает:
                    - U (обычное значение) — будет автоматически обёрнуто в Ok;
@@ -118,7 +116,7 @@ class Step(Generic[T, U]):
         """
         self.fn = fn
 
-    def __ror__(self, left: Union[T, Result[T]]) -> Result[U]:
+    def __ror__(self, left: T | Result[T]) -> Result[U]:
         """
         Реализация оператора «правого» OR (value | step):
         интерфейс Python вызывает step.__ror__(value).
@@ -157,7 +155,7 @@ class Step(Generic[T, U]):
 
 
 # --- Утилиты для удобства построения пайплайна ---
-def step(fn: Callable[[T], Union[U, Result[U]]]) -> Step[T, U]:
+def step(fn: Callable[[T], U | Result[U]]) -> Step[T, U]:
     """
     Хелпер: превращает произвольную функцию шага в Step,
     чтобы её можно было подключать через оператор |.

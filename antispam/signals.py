@@ -3,6 +3,7 @@ import logging
 from django.contrib.auth import get_user_model
 from django.dispatch import Signal, receiver
 
+
 logger = logging.getLogger(__name__)
 
 rating_changed = Signal()

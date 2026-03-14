@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from examples.homework.smart_home.base import EventType, Event
+from examples.homework.smart_home.base import Event, EventType
 from examples.homework.smart_home.mediator import Component
 
 

@@ -1,7 +1,6 @@
 import logging
 
 from django.contrib.auth import get_user_model
-from django.db.models import QuerySet
 from django.http import HttpRequest
 
 from posts.commands import CommandInvoker, DeletePostCommand
@@ -17,6 +16,7 @@ from posts.services import (
 )
 from posts.signals import post_created
 from posts.utils import get_post
+
 
 User = get_user_model()
 logger = logging.getLogger(__name__)

@@ -1,6 +1,8 @@
 # db_singleton.py
 import sqlite3
-from typing import Iterable, Any, Optional
+from collections.abc import Iterable
+from typing import Any
+
 
 class Database:
     _instance = None
@@ -20,13 +22,13 @@ class Database:
         self.conn.row_factory = sqlite3.Row
         self.__class__._initialized = True
 
-    def execute(self, sql: str, params: Optional[Iterable[Any]] = None):
+    def execute(self, sql: str, params: Iterable[Any] | None = None):
         cur = self.conn.cursor()
         cur.execute(sql, params or [])
         self.conn.commit()
         return cur
 
-    def query_all(self, sql: str, params: Optional[Iterable[Any]] = None):
+    def query_all(self, sql: str, params: Iterable[Any] | None = None):
         return self.execute(sql, params).fetchall()
 
     # Удобно иметь сброс для тестов/демо (НЕ для прода)

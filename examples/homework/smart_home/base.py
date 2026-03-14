@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Callable
 
 
 class EventType(Enum):
@@ -37,7 +37,6 @@ class Component(ABC):
         Возвращает словарь поддерживаемых событий и их обработчиков.
         Ключ - тип события, значение - метод-обработчик.
         """
-        pass
 
 
 class ComponentRegistry:

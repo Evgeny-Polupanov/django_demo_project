@@ -6,16 +6,16 @@ class Editor:
         self.selection_end: int = 0
         self.clipboard: str = ""
         self.history: list = []  # Простой список для истории
-    
+
     def get_selection(self) -> str:
         return self.text[self.selection_start:self.selection_end]
-    
+
     def copy(self) -> None:
         """Копирование напрямую в редакторе"""
         if self.get_selection():
             self.clipboard = self.get_selection()
             print(f"Скопировано: '{self.clipboard}'")
-    
+
     def cut(self) -> None:
         """Вырезание напрямую в редакторе"""
         if self.get_selection():
@@ -25,7 +25,7 @@ class Editor:
             self.text = self.text[:self.selection_start] + self.text[self.selection_end:]
             self.selection_end = self.selection_start
             print(f"Вырезано: '{self.clipboard}'")
-    
+
     def paste(self) -> None:
         """Вставка напрямую в редакторе"""
         if self.clipboard:
@@ -35,7 +35,7 @@ class Editor:
             self.selection_start = self.selection_start + len(self.clipboard)
             self.selection_end = self.selection_start
             print(f"Вставлено: '{self.clipboard}'")
-    
+
     def undo(self) -> None:
         """Простая отмена - только для последней операции"""
         if self.history:
@@ -43,7 +43,7 @@ class Editor:
             print("Операция отменена")
         else:
             print("Нечего отменять")
-    
+
     def insert_text(self, text: str) -> None:
         """Вставка произвольного текста"""
         self.history.append(self.text)
@@ -57,10 +57,10 @@ class Application:
     """Приложение с жестко связанными операциями"""
     def __init__(self):
         self.editor = Editor()
-    
+
     def create_ui(self) -> None:
         print("Создание UI...")
-    
+
     def handle_button_click(self, button_type: str) -> None:
         """Обработка нажатий кнопок - много if'ов"""
         if button_type == "copy":
@@ -73,7 +73,7 @@ class Application:
             self.editor.undo()
         else:
             print(f"Неизвестная кнопка: {button_type}")
-    
+
     def handle_shortcut(self, shortcut: str) -> None:
         """Обработка горячих клавиш - дублирование логики"""
         if shortcut == "ctrl+c":
@@ -92,35 +92,35 @@ class Application:
 def main():
     app = Application()
     app.create_ui()
-    
+
     # Добавляем текст в редактор
     app.editor.text = "Привет, мир!"
     app.editor.selection_start = 0
     app.editor.selection_end = 6  # Выделяем "Привет"
-    
+
     print(f"Исходный текст: '{app.editor.text}'")
     print(f"Выделенный текст: '{app.editor.get_selection()}'")
     print()
-    
+
     # Используем кнопки
     app.handle_button_click("copy")
-    
+
     # Перемещаем курсор и вставляем
     app.editor.selection_start = 6
     app.editor.selection_end = 6
     app.handle_button_click("paste")
-    
+
     print(f"Текст после вставки: '{app.editor.text}'")
-    
+
     # Отменяем
     app.handle_button_click("undo")
     print(f"Текст после отмены: '{app.editor.text}'")
-    
+
     # Используем горячие клавиши
     app.editor.selection_start = 0
     app.editor.selection_end = 6
     app.handle_shortcut("ctrl+x")
-    
+
     print(f"Текст после вырезания: '{app.editor.text}'")
     print(f"Буфер обмена: '{app.editor.clipboard}'")
 
