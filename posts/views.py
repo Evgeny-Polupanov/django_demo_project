@@ -81,11 +81,11 @@ class PostListCreateView(generics.ListCreateAPIView):
 
     def list(self, request, *args, **kwargs):
         all_posts = get_all_posts()
-        queryset = GetPostsHandler(self.request, all_posts).handle()
-        if queryset is None:
+        posts = GetPostsHandler(self.request, all_posts).handle()
+        if posts is None:
             return Response("Unknown feed type", status=status.HTTP_400_BAD_REQUEST)
 
-        serializer = self.get_serializer(queryset, many=True)
+        serializer = self.get_serializer(posts, many=True)
         data = PostListCreateView._get_posts_with_reactions(serializer)
         return Response(data)
 
