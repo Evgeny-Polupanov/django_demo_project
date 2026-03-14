@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from posts.factories import PostFactoryRegistry
-from posts.models import Post
+from posts.models import Post, get_post_type
 
 if TYPE_CHECKING:
     from posts.services import CommandHistoryService
@@ -116,8 +116,12 @@ class CommandInvoker:
         success = command.execute()
         if success:
             if command.is_undoable():
-                self._history_service.add_to_undo_stack(command.get_post().id, command)
-            self._history_service.clear_redo_stack(command.get_post().id)
-            self._history_service.add_to_history(command.get_post().id, user.id, command.get_action_type())
+                self._history_service.add_to_undo_stack(
+                    get_post_type(command.get_post()), command.get_post().id, command
+                )
+            self._history_service.clear_redo_stack(get_post_type(command.get_post()), command.get_post().id)
+            self._history_service.add_to_history(
+                get_post_type(command.get_post()), command.get_post().id, user.id, command.get_action_type()
+            )
             return True
         return False

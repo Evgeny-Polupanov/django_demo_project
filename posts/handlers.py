@@ -113,7 +113,7 @@ class UndoPostActionHandler:
         if post.author != user:
             return False, "Only the author can undo the post actions."
         history_service = CommandHistoryService()
-        return history_service.undo_command(post_id)
+        return history_service.undo_command(post_type, post_id)
 
 
 class RedoPostActionHandler:
@@ -124,4 +124,4 @@ class RedoPostActionHandler:
         if post.author != user:
             return False, "Only the author can redo the post actions."
         history_service = CommandHistoryService()
-        return history_service.redo_command(post_id)
+        return history_service.redo_command(post_type, post_id)

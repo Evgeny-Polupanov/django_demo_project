@@ -197,9 +197,9 @@ class PostUpdateView(generics.UpdateAPIView):
 class PostRestoreView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsNotBanned]
 
-    def post(self, request, pk: int):
+    def post(self, request, post_type: str, pk: int):
         handler = RestorePostHandler()
-        success, error_message = handler.handle(request.user, pk)
+        success, error_message = handler.handle(request.user, post_type, pk)
 
         if not success:
             return Response({"detail": error_message}, status=status.HTTP_400_BAD_REQUEST)
@@ -210,9 +210,9 @@ class PostRestoreView(APIView):
 class UndoPostActionView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsNotBanned]
 
-    def post(self, request, pk: int):
+    def post(self, request, post_type: str, pk: int):
         handler = UndoPostActionHandler()
-        success, error_message = handler.handle(request.user, pk)
+        success, error_message = handler.handle(request.user, post_type, pk)
 
         if not success:
             return Response(
@@ -226,9 +226,9 @@ class UndoPostActionView(APIView):
 class RedoPostActionView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsNotBanned]
 
-    def post(self, request, pk: int):
+    def post(self, request, post_type: str, pk: int):
         handler = RedoPostActionHandler()
-        success, error_message = handler.handle(request.user, pk)
+        success, error_message = handler.handle(request.user, post_type, pk)
 
         if not success:
             return Response({"detail": error_message}, status=status.HTTP_400_BAD_REQUEST)
@@ -248,10 +248,11 @@ class PostHistoryView(APIView):
             raise PermissionDenied("You can only view the history of your own posts.")
 
         history_service = CommandHistoryService()
-        history = history_service.get_post_history(pk)
+        history = history_service.get_post_history(post_type, pk)
 
         return Response(
             {
+                "post_type": post_type,
                 "post_id": pk,
                 "history": history,
                 "count": len(history),
