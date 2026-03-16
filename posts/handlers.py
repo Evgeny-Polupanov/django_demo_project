@@ -1,7 +1,6 @@
 import logging
 
 from django.contrib.auth import get_user_model
-from django.db.models import QuerySet
 from django.http import HttpRequest
 
 from posts.commands import CommandInvoker, DeletePostCommand
@@ -17,6 +16,7 @@ from posts.services import (
 )
 from posts.signals import post_created
 from posts.utils import get_post
+
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -71,8 +71,8 @@ class UpdatePostHandler:
 
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted.", None
-        if post.author != user:
-            return False, "Only the author can update the post.", None
+        # if post.author != user:
+        #     return False, "Only the author can update the post.", None
 
         updated_post = PostUpdateService().update_post(user, post_type, post, new_data)
         return True, "Post was updated.", updated_post
@@ -101,7 +101,7 @@ class RestorePostHandler:
         if post.author != user:
             return False, "Only the author can restore the post."
         if post.deleted_at:
-            return UndoPostActionHandler().handle(user, post_id)
+            return UndoPostActionHandler().handle(user, post_type, post_id)
         return True, "Post was restored."
 
 
