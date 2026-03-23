@@ -71,8 +71,8 @@ class UpdatePostHandler:
 
         if post is None or post.deleted_at is not None:
             return False, "Post was deleted.", None
-        if post.author != user:
-            return False, "Only the author can update the post.", None
+        # if post.author != user:
+        #     return False, "Only the author can update the post.", None
 
         updated_post = PostUpdateService().update_post(user, post_type, post, new_data)
         return True, "Post was updated.", updated_post
@@ -101,7 +101,7 @@ class RestorePostHandler:
         if post.author != user:
             return False, "Only the author can restore the post."
         if post.deleted_at:
-            return UndoPostActionHandler().handle(user, post_id)
+            return UndoPostActionHandler().handle(user, post_type, post_id)
         return True, "Post was restored."
 
 

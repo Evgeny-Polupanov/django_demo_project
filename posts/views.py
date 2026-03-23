@@ -94,7 +94,7 @@ class PostDetailView(generics.RetrieveDestroyAPIView):
     serializer_class = BasePostSerializer
 
     def get_serializer_class(self):
-        post_type = self.kwargs["type"]
+        post_type = self.kwargs["post_type"]
         return get_post_serializer(post_type)
 
     def get_permissions(self):
@@ -103,11 +103,11 @@ class PostDetailView(generics.RetrieveDestroyAPIView):
         return super().get_permissions()
 
     def get_object(self):
-        return get_post(self.kwargs["type"], self.kwargs["pk"])
+        return get_post(self.kwargs["post_type"], self.kwargs["pk"])
 
     def destroy(self, request, *args, **kwargs):
         handler = DeletePostHandler()
-        success, error_message = handler.handle(request.user, self.kwargs["type"], self.kwargs["pk"])
+        success, error_message = handler.handle(request.user, self.kwargs["post_type"], self.kwargs["pk"])
 
         if not success:
             return Response(
@@ -131,7 +131,7 @@ class PostUpdateView(generics.UpdateAPIView):
     serializer_class = BasePostSerializer
 
     def get_serializer_class(self):
-        post_type = self.kwargs["type"]
+        post_type = self.kwargs["post_type"]
         return get_post_serializer(post_type)
 
     def get_permissions(self):
@@ -140,57 +140,27 @@ class PostUpdateView(generics.UpdateAPIView):
         return super().get_permissions()
 
     def get_object(self):
-        return get_post(self.kwargs["type"], self.kwargs["pk"])
-
-    def update(self, request, *args, **kwargs):
-        instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=False)
-        serializer.is_valid(raise_exception=True)
-
-        old_data = instance
-        new_data = serializer.validated_data
-
-        if new_data and new_data != old_data:
-            handler = UpdatePostHandler()
-            success, error_message, post = handler.handle(request.user, self.kwargs["type"], instance.id, new_data)
-
-            if not success:
-                return Response(
-                    {"detail": error_message},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            instance.refresh_from_db()
-
-        if not (new_data and new_data != old_data):
-            serializer.save()
-
-        return Response(serializer.data)
+        return get_post(self.kwargs["post_type"], self.kwargs["pk"])
 
     def partial_update(self, request, *args, **kwargs):
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
 
-        old_data = instance
         new_data = serializer.validated_data
 
-        if new_data and new_data != old_data:
-            handler = UpdatePostHandler()
-            success, error_message, post = handler.handle(request.user, self.kwargs["type"], instance.id, new_data)
+        handler = UpdatePostHandler()
+        success, error_message, post = handler.handle(request.user, self.kwargs["post_type"], instance.id, new_data)
 
-            if not success:
-                return Response(
-                    {"detail": error_message},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+        if not success:
+            return Response(
+                {"detail": error_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-            instance.refresh_from_db()
+        post_serializer = self.get_serializer(post)
 
-        if not (new_data and new_data != old_data):
-            serializer.save()
-
-        return Response(serializer.data)
+        return Response(post_serializer.data)
 
 
 class PostRestoreView(APIView):
