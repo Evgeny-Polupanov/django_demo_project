@@ -2,6 +2,7 @@ import logging
 
 from django.dispatch import Signal, receiver
 
+
 logger = logging.getLogger(__name__)
 
 post_created = Signal()

@@ -4,7 +4,8 @@
 
 import csv
 import json
-from typing import Iterable
+from collections.abc import Iterable
+
 
 Order = dict  # для краткости: {"id": 1, "total": 100.5, "created_at": datetime(...)}
 

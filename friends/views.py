@@ -5,13 +5,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.permissions import IsNotBanned
-
 from .models import Friendship
 from .serializers import (
-    FriendRequestSerializer, 
+    FriendRequestSerializer,
     FriendRequestWithDetailsSerializer,
-    FriendWithDetailsSerializer, 
-    FriendshipSerializer
+    FriendshipSerializer,
+    FriendWithDetailsSerializer,
 )
 
 
@@ -27,16 +26,16 @@ class SendFriendRequestView(generics.CreateAPIView):
             raise ValidationError("Cannot send request to yourself.")
         if Friendship.objects.filter(from_user=self.request.user, to_user=to_user).exists():
             raise ValidationError("Request already sent.")
-        
+
         # Проверяем ограничение на количество друзей (5000)
         current_friends_count = Friendship.objects.filter(
             Q(from_user=self.request.user) | Q(to_user=self.request.user),
             status=Friendship.StatusChoices.ACCEPTED
         ).count()
-        
+
         if current_friends_count >= 5000:
             raise ValidationError("Maximum number of friends reached (5000).")
-        
+
         return Friendship.objects.create(from_user=self.request.user, to_user=to_user, status="pending")
 
     def create(self, request, *args, **kwargs):

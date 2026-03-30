@@ -20,6 +20,7 @@ def contact_email(self) -> str:
 
 from typing import Protocol
 
+
 class PaymentGateway(Protocol):
     def charge(self, order_id: int, total: int) -> None: ...
 

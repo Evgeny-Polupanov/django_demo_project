@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import models
-from django.db.models import Q, Count
+from django.db.models import Count, Q
 from django.forms import model_to_dict
 from django.http import HttpRequest
 from django.utils import timezone
@@ -17,11 +17,13 @@ from posts.commands import CommandInvoker, CreatePostCommand, DeletePostCommand,
 from posts.factories import PostFactoryRegistry
 from posts.utils import get_post, get_post_reactions_key
 
+
 if TYPE_CHECKING:
     from posts.feed_strategies import FeedSortingStrategy
 from posts.models import Post, Reaction, ReactionConnection, get_post_type
 from posts.reaction_state import ReactionContext
 from users.services import UsersService
+
 
 User = get_user_model()
 logger = logging.getLogger(__name__)

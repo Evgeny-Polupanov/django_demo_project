@@ -4,6 +4,7 @@ import socket
 
 import environ
 
+
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
 
 APPS_DIR = ROOT_DIR
@@ -293,7 +294,7 @@ CELERY_LOGGING_LEVEL = env.str("CELERY_LOGGING_LEVEL", "debug").upper()
 # See https://docs.djangoproject.com/en/dev/topics/logging for
 # more details on how to customize your logging configuration.
 
-os.makedirs(PROJECT_LOGGING_DIR, exist_ok=True)  # noqa PTH103
+os.makedirs(PROJECT_LOGGING_DIR, exist_ok=True)
 
 
 LOGGING = {

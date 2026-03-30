@@ -5,6 +5,7 @@ from django.db import models
 
 from users.models import CustomUser
 
+
 User = get_user_model()
 
 

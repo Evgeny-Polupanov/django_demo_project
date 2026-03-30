@@ -6,10 +6,10 @@
 """
 
 import functools
-import time
 import logging
-from typing import Callable, Any, Optional
-from datetime import datetime
+import time
+from collections.abc import Callable
+from typing import Any
 
 
 # =============================================================================
@@ -80,7 +80,7 @@ def retry(max_attempts: int = 3, delay: float = 1.0):
     def decorator(func: Callable) -> Callable:
         def wrapper(*args, **kwargs):
             last_exception = None
-            
+
             for attempt in range(max_attempts):
                 try:
                     return func(*args, **kwargs)
@@ -91,7 +91,7 @@ def retry(max_attempts: int = 3, delay: float = 1.0):
                         time.sleep(delay)
                     else:
                         print(f"Все {max_attempts} попыток неудачны")
-            
+
             raise last_exception
         return wrapper
     return decorator
@@ -108,7 +108,7 @@ def validate_types(**expected_types):
             sig = inspect.signature(func)
             bound_args = sig.bind(*args, **kwargs)
             bound_args.apply_defaults()
-            
+
             # Проверяем типы
             for param_name, expected_type in expected_types.items():
                 if param_name in bound_args.arguments:
@@ -118,7 +118,7 @@ def validate_types(**expected_types):
                             f"Аргумент '{param_name}' должен быть типа {expected_type.__name__}, "
                             f"получен {type(value).__name__}"
                         )
-            
+
             return func(*args, **kwargs)
         return wrapper
     return decorator
@@ -133,12 +133,12 @@ def singleton(cls):
     Декоратор класса для реализации паттерна Singleton.
     """
     instances = {}
-    
+
     def get_instance(*args, **kwargs):
         if cls not in instances:
             instances[cls] = cls(*args, **kwargs)
         return instances[cls]
-    
+
     return get_instance
 
 
@@ -160,18 +160,18 @@ def auto_property(cls):
     for name in dir(cls):
         if name.startswith('_') and not name.startswith('__'):
             prop_name = name[1:]  # убираем подчеркивание
-            
+
             def make_property(attr_name):
                 def getter(self):
                     return getattr(self, attr_name)
-                
+
                 def setter(self, value):
                     setattr(self, attr_name, value)
-                
+
                 return property(getter, setter)
-            
+
             setattr(cls, prop_name, make_property(name))
-    
+
     return cls
 
 
@@ -187,9 +187,9 @@ def logged(logger_name: str = None):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
             logger = logging.getLogger(logger_name or func.__module__)
-            
+
             logger.info(f"Вызов функции {func.__name__} с аргументами: {args}, {kwargs}")
-            
+
             try:
                 result = func(*args, **kwargs)
                 logger.info(f"Функция {func.__name__} успешно завершена")
@@ -197,7 +197,7 @@ def logged(logger_name: str = None):
             except Exception as e:
                 logger.error(f"Ошибка в функции {func.__name__}: {e}")
                 raise
-        
+
         return wrapper
     return decorator
 
@@ -207,25 +207,25 @@ def cache_result(func: Callable) -> Callable:
     Декоратор для кэширования результатов функции.
     """
     cache = {}
-    
+
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         # Создаем ключ кэша из аргументов
         cache_key = str(args) + str(sorted(kwargs.items()))
-        
+
         if cache_key in cache:
             print(f"Результат для {func.__name__} взят из кэша")
             return cache[cache_key]
-        
+
         result = func(*args, **kwargs)
         cache[cache_key] = result
         print(f"Результат для {func.__name__} сохранен в кэш")
         return result
-    
+
     # Добавляем методы для управления кэшем
     wrapper.cache_clear = lambda: cache.clear()
     wrapper.cache_info = lambda: f"Кэш содержит {len(cache)} элементов"
-    
+
     return wrapper
 
 
@@ -235,20 +235,20 @@ def rate_limit(calls_per_minute: int = 60):
     """
     def decorator(func: Callable) -> Callable:
         calls = []
-        
+
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
             now = time.time()
-            
+
             # Удаляем вызовы старше минуты
             calls[:] = [call_time for call_time in calls if now - call_time < 60]
-            
+
             if len(calls) >= calls_per_minute:
                 raise Exception(f"Превышен лимит вызовов: {calls_per_minute} в минуту")
-            
+
             calls.append(now)
             return func(*args, **kwargs)
-        
+
         return wrapper
     return decorator
 
@@ -264,24 +264,24 @@ class StatefulDecorator:
     def __init__(self, initial_state: Any = None):
         self.state = initial_state
         self.call_count = 0
-    
+
     def __call__(self, func: Callable) -> Callable:
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
             self.call_count += 1
             print(f"Состояние декоратора: {self.state}, вызовов: {self.call_count}")
-            
+
             # Можем изменять состояние
             if self.state is None:
                 self.state = "инициализирован"
-            
+
             return func(*args, **kwargs)
-        
+
         # Добавляем методы для управления состоянием
         wrapper.get_state = lambda: self.state
         wrapper.set_state = lambda new_state: setattr(self, 'state', new_state)
         wrapper.get_call_count = lambda: self.call_count
-        
+
         return wrapper
 
 
@@ -309,44 +309,44 @@ def async_timer(func):
 
 if __name__ == "__main__":
     print("=== Примеры использования декораторов ===\n")
-    
+
     # Простые декораторы
     @simple_timer
     def slow_function():
         time.sleep(0.1)
         return "Готово!"
-    
+
     @uppercase_result
     def greet(name):
         return f"Привет, {name}!"
-    
+
     @call_counter
     def add(a, b):
         return a + b
-    
+
     print("1. Простые декораторы:")
     print(slow_function())
     print(greet("мир"))
     print(add(2, 3))
     print(add(5, 7))
     print()
-    
+
     # Декораторы с аргументами
     @repeat(3)
     def say_hello():
         return "Привет!"
-    
+
     @retry(max_attempts=2, delay=0.1)
     def unreliable_function():
         import random
         if random.random() < 0.7:
             raise Exception("Случайная ошибка")
         return "Успех!"
-    
+
     @validate_types(name=str, age=int)
     def create_person(name, age):
         return f"Человек: {name}, возраст: {age}"
-    
+
     print("2. Декораторы с аргументами:")
     print(say_hello())
     try:
@@ -355,14 +355,14 @@ if __name__ == "__main__":
         print(f"Ошибка: {e}")
     print(create_person("Анна", 25))
     print()
-    
+
     # Декораторы классов
     @singleton
     class DatabaseConnection:
         def __init__(self):
             self.connected = True
             print("Создано подключение к базе данных")
-    
+
     @add_methods(
         get_info=lambda self: f"Информация о {self.name}",
         is_active=lambda self: True
@@ -370,43 +370,43 @@ if __name__ == "__main__":
     class User:
         def __init__(self, name):
             self.name = name
-    
+
     @auto_property
     class Person:
         def __init__(self, name, age):
             self._name = name
             self._age = age
-    
+
     print("3. Декораторы классов:")
     db1 = DatabaseConnection()
     db2 = DatabaseConnection()
     print(f"Один и тот же объект: {db1 is db2}")
-    
+
     user = User("Иван")
     print(user.get_info())
     print(user.is_active())
-    
+
     person = Person("Мария", 30)
     print(f"Имя: {person.name}, Возраст: {person.age}")
     person.name = "Елена"
     print(f"Новое имя: {person.name}")
     print()
-    
+
     # Продвинутые декораторы
     @cache_result
     def expensive_calculation(n):
         time.sleep(0.1)  # Имитация долгих вычислений
         return n * n
-    
+
     @rate_limit(calls_per_minute=2)
     def limited_function():
         return "Вызов разрешен"
-    
+
     print("4. Продвинутые декораторы:")
     print(expensive_calculation(5))
     print(expensive_calculation(5))  # Из кэша
     print(expensive_calculation.cache_info())
-    
+
     print(limited_function())
     print(limited_function())
     try:
@@ -414,12 +414,12 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"Ошибка: {e}")
     print()
-    
+
     # Декораторы с состоянием
     @StatefulDecorator("начальное состояние")
     def stateful_function():
         return "Выполнено"
-    
+
     print("5. Декораторы с состоянием:")
     print(stateful_function())
     print(f"Состояние: {stateful_function.get_state()}")
@@ -428,5 +428,5 @@ if __name__ == "__main__":
     print(stateful_function())
     print(f"Новое состояние: {stateful_function.get_state()}")
     print()
-    
+
     print("=== Все примеры выполнены! ===")

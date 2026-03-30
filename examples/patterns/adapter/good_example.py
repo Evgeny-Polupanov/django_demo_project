@@ -4,6 +4,7 @@
 
 from typing import Protocol
 
+
 # === Целевой интерфейс (то, чего хочет наш домен) ===
 class Notifier(Protocol):
     def send(self, to: str, subject: str, body: str) -> None: ...

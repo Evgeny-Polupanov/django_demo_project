@@ -6,6 +6,7 @@ from posts.models import Post, get_post_type
 from posts.services import NewsFeedService, ReactionService
 from posts.utils import get_post_reactions_key
 
+
 User = get_user_model()
 
 

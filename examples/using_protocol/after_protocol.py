@@ -1,6 +1,7 @@
 # notifications_new.py
 from typing import Protocol
 
+
 class Notifier(Protocol):
     def send(self, to: str, subject: str, body: str) -> None: ...
 
