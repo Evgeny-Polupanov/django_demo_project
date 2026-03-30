@@ -37,15 +37,7 @@
 
         <!-- Video -->
         <div v-else-if="post.post_type === 'video'" class="post-body">
-          <div v-if="youtubeId(post.video_url)" class="post-video-embed">
-            <iframe
-              :src="'https://www.youtube.com/embed/' + youtubeId(post.video_url)"
-              frameborder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen
-            ></iframe>
-          </div>
-          <div v-else class="post-video-link">
+          <div class="post-video-link">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" class="video-icon-svg">
               <path d="M8 5v14l11-7z" fill="currentColor"/>
             </svg>
@@ -172,11 +164,6 @@ export default {
         hour: '2-digit',
         minute: '2-digit',
       });
-    },
-    youtubeId(url) {
-      if (!url) return null;
-      const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-      return m ? m[1] : null;
     },
     visibilityLabel(v) {
       return { PUBLIC: 'Все', FRIENDS: 'Друзья', PRIVATE: 'Только я' }[v] || v;
@@ -311,24 +298,6 @@ export default {
   color: #000;
   margin-top: 8px;
   line-height: 18px;
-}
-
-/* Video embed */
-.post-video-embed {
-  position: relative;
-  padding-bottom: 56.25%; /* 16:9 */
-  height: 0;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #000;
-}
-
-.post-video-embed iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
 }
 
 .post-video-link {
