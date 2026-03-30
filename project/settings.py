@@ -25,25 +25,8 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
 # DATABASES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#databases
-DATABASE_ENGINE = env.str("DATABASE_ENGINE", "django.db.backends.postgresql")
-DATABASE_NAME = env.str("DATABASE_NAME", "project")
-DATABASE_USER = env.str("DATABASE_USER", "user")
-DATABASE_PASSWORD = env.str("DATABASE_PASSWORD", "Gfhjkm123")
-DATABASE_HOST = env.str("DATABASE_HOST", "localhost")
-DATABASE_PORT = env.str("DATABASE_PORT", 5432)
-DATABASE_CONNECTION_MAX_AGE = env.int("CONN_MAX_AGE", default=300)
-
 DATABASES = {
-    "default": {
-        "ENGINE": DATABASE_ENGINE,
-        "NAME": DATABASE_NAME,
-        "USER": DATABASE_USER,
-        "PASSWORD": DATABASE_PASSWORD,
-        "HOST": DATABASE_HOST,
-        "PORT": DATABASE_PORT,
-        "ATOMIC_REQUESTS": True,
-        "CONN_MAX_AGE": DATABASE_CONNECTION_MAX_AGE,
-    },
+    "default": env.db("DATABASE_URL", default="postgres://user:password@localhost:5432/project"),
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=300)
