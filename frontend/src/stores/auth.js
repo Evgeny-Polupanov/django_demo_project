@@ -18,9 +18,9 @@ export const useAuthStore = defineStore('auth', {
     },
     async logout() {
       try {
+        await apiClient.get('get-csrf/');
         await apiClient.post('users/logout/');
         this.isAuthenticated = false;
-        // Редирект на логин после логаута
         window.location.href = '/login';
       } catch (error) {
         console.error('Logout error:', error);

@@ -9,7 +9,7 @@ class PostSerializer(serializers.Serializer):
     author_id = serializers.IntegerField(read_only=True)
     author_username = serializers.CharField(source="author.username", read_only=True)
     tags = serializers.StringRelatedField(read_only=True, many=True)
-    status = serializers.CharField()
+    status = serializers.CharField(read_only=True)
     created_at = serializers.DateTimeField(read_only=True)
     updated_at = serializers.DateTimeField(read_only=True)
     post_type = serializers.SerializerMethodField()
@@ -32,7 +32,7 @@ class ImagePostSerializer(PostSerializer):
 
 class VideoPostSerializer(PostSerializer):
     video_url = serializers.URLField()
-    thumbnail = serializers.ImageField(allow_null=True)
+    thumbnail = serializers.ImageField(allow_null=True, required=False)
     duration = serializers.IntegerField(default=0)
 
     def get_post_type(self, *args, **kwargs):

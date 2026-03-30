@@ -43,8 +43,8 @@
 </template>
 
 <script>
-import axios from 'axios';
-import { useAuthStore } from '@/stores/auth';  // Добавьте
+import apiClient from '@/api/client';
+import { useAuthStore } from '@/stores/auth';
 
 export default {
   name: 'AppLogin',
@@ -58,22 +58,22 @@ export default {
   methods: {
     async login() {
       this.error = '';
-      const authStore = useAuthStore();  // Получаем store
+      const authStore = useAuthStore();
       try {
-        await axios.get('get-csrf/');
-        const response = await axios.post('/users/login/', {
+        await apiClient.get('get-csrf/');
+        const response = await apiClient.post('users/login/', {
           username: this.username,
           password: this.password
         });
         if (response.status === 200) {
-          authStore.isAuthenticated = true;  // Обновляем статус после успеха
+          authStore.isAuthenticated = true;
           this.$router.push('/');
         }
       } catch (error) {
         if (error.response && error.response.status === 400) {
-          this.error = error.response.data.error || 'Invalid credentials';
+          this.error = error.response.data.error || 'Неверные учётные данные';
         } else {
-          this.error = 'An error occurred during login';
+          this.error = 'Ошибка при входе. Попробуйте ещё раз.';
         }
         console.error('Login error:', error);
       }
