@@ -239,7 +239,7 @@ class PostHistoryView(APIView):
 
 
 class ReactionView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
 
     def get(self, request):
         serializer = ReactionSerializer(Reaction.objects.all(), many=True)

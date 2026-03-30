@@ -47,8 +47,9 @@ CACHES = {
     }
 }
 
-SESSION_ENGINE = "django.contrib.sessions.backends.cache"
-SESSION_CACHE_ALIAS = "default"
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 365  # 1 год
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
 # Application definition
 DJANGO_APPS = [
