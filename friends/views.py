@@ -1,3 +1,5 @@
+import logging
+
 from django.db.models import Q
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
@@ -5,6 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.permissions import IsNotBanned
+
 from .models import Friendship
 from .serializers import (
     FriendRequestSerializer,
@@ -12,6 +15,8 @@ from .serializers import (
     FriendshipSerializer,
     FriendWithDetailsSerializer,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class SendFriendRequestView(generics.CreateAPIView):
@@ -36,13 +41,15 @@ class SendFriendRequestView(generics.CreateAPIView):
         if current_friends_count >= 5000:
             raise ValidationError("Maximum number of friends reached (5000).")
 
-        return Friendship.objects.create(from_user=self.request.user, to_user=to_user, status="pending")
+        friendship = Friendship.objects.create(from_user=self.request.user, to_user=to_user, status="pending")
+        logger.info("Friend request sent: user %s -> user %s", self.request.user.id, to_user.id)
+        return friendship
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        friend_request = self.perform_create(serializer)
-        return Response({"detail": "Friend request sent.", "request": friend_request}, status=status.HTTP_201_CREATED)
+        self.perform_create(serializer)
+        return Response({"detail": "Friend request sent."}, status=status.HTTP_201_CREATED)
 
 
 class AcceptFriendRequestView(generics.UpdateAPIView):
@@ -62,6 +69,7 @@ class AcceptFriendRequestView(generics.UpdateAPIView):
         instance = self.get_object()
         instance.status = "accepted"
         instance.save()
+        logger.info("Friend request accepted: %s accepted request from %s", request.user.id, instance.from_user.id)
         return Response({"detail": "Friend request accepted."}, status=status.HTTP_200_OK)
 
 
@@ -82,6 +90,7 @@ class RejectFriendRequestView(generics.UpdateAPIView):
         instance = self.get_object()
         instance.status = "rejected"
         instance.save()
+        logger.info("Friend request rejected: %s rejected request from %s", request.user.id, instance.from_user.id)
         return Response({"detail": "Friend request rejected."}, status=status.HTTP_200_OK)
 
 
@@ -92,8 +101,9 @@ class PendingFriendRequestListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated, IsNotBanned]
 
     def get_queryset(self):
-        user = self.request.user.id
-        return Friendship.objects.filter(status="pending", to_user=user)
+        return Friendship.objects.filter(
+            status="pending", to_user=self.request.user
+        ).select_related("from_user", "to_user")
 
 
 class FriendsListView(generics.ListAPIView):
@@ -107,7 +117,7 @@ class FriendsListView(generics.ListAPIView):
         return Friendship.objects.filter(
             Q(from_user=user) | Q(to_user=user),
             status=Friendship.StatusChoices.ACCEPTED
-        )
+        ).select_related("from_user", "to_user")
 
 
 class SentFriendRequestsListView(generics.ListAPIView):
@@ -137,5 +147,6 @@ class RemoveFriendView(generics.DestroyAPIView):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
+        logger.info("Friend removed: user %s removed friendship %s", request.user.id, instance.id)
         self.perform_destroy(instance)
         return Response({"detail": "Friend removed."}, status=status.HTTP_204_NO_CONTENT)

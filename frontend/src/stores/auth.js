@@ -10,8 +10,6 @@ export const useAuthStore = defineStore('auth', {
       try {
         const response = await apiClient.get('check-auth/');
         this.isAuthenticated = response.data.isAuthenticated;
-        console.log("Response received");
-        console.log(response.data.isAuthenticated);
       } catch (error) {
         this.isAuthenticated = false;
       }

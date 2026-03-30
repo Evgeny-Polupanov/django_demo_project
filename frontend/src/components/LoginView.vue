@@ -45,6 +45,7 @@
 <script>
 import apiClient from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
+import { useToastStore } from '@/stores/toast';
 
 export default {
   name: 'AppLogin',
@@ -75,7 +76,7 @@ export default {
         } else {
           this.error = 'Ошибка при входе. Попробуйте ещё раз.';
         }
-        console.error('Login error:', error);
+        useToastStore().error(this.error);
       }
     }
   }

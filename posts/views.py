@@ -1,3 +1,5 @@
+import logging
+
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -6,6 +8,8 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+logger = logging.getLogger(__name__)
 
 from users.permissions import IsNotBanned
 from .handlers import (
@@ -68,7 +72,9 @@ class PostListCreateView(generics.ListCreateAPIView):
         post_type = request.data["post_type"] or "text"
         is_created, error_message, post = CreatePostHandler().handle(self.request.user, post_type, data)
         if not is_created:
+            logger.warning("Post creation failed for user %s: %s", request.user.id, error_message)
             return Response(status=status.HTTP_400_BAD_REQUEST, data={"detail": error_message})
+        logger.info("Post created: type=%s, user=%s, post_id=%s", post_type, request.user.id, post.id)
         return Response(status=status.HTTP_201_CREATED)
 
     @staticmethod
@@ -117,6 +123,7 @@ class PostDetailView(generics.RetrieveDestroyAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        logger.info("Post deleted: type=%s, id=%s, by user %s", self.kwargs["post_type"], self.kwargs["pk"], request.user.id)
         return Response({"detail": "Post deleted"}, status=status.HTTP_204_NO_CONTENT)
 
 
@@ -232,7 +239,7 @@ class PostHistoryView(APIView):
 
 
 class ReactionView(APIView):
-    permissions = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
         serializer = ReactionSerializer(Reaction.objects.all(), many=True)
@@ -240,7 +247,7 @@ class ReactionView(APIView):
 
 
 class ReactionConnectionView(APIView):
-    permissions = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(request=PostReactionSerializer)
     def post(self, request):

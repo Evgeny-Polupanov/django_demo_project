@@ -13,10 +13,6 @@ RUN npm ci
 # Копирование исходного кода
 COPY . .
 
-# Установка переменных окружения для сборки
-ARG VUE_APP_API_URL
-ENV VUE_APP_API_URL=$VUE_APP_API_URL
-
 # Сборка приложения для продакшена
 RUN npm run build
 

@@ -340,13 +340,38 @@ LOGGING = {
             "handlers": ["console", "file"],
             "propagate": False,
         },
+        "django.request": {
+            "level": "WARNING",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
         "celery": {
             "level": CELERY_LOGGING_LEVEL,
             "handlers": ["console", "file"],
-            "propagate": True,
+            "propagate": False,
         },
-        "project": {
-            "level": PROJECT_LOGGING_LEVEL,
+        "users": {
+            "level": "INFO",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
+        "posts": {
+            "level": "INFO",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
+        "friends": {
+            "level": "INFO",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
+        "notifications": {
+            "level": "INFO",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
+        "antispam": {
+            "level": "INFO",
             "handlers": ["console", "file"],
             "propagate": False,
         },

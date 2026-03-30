@@ -188,7 +188,8 @@
 </template>
 
 <script>
-import axios from 'axios';
+import apiClient from '@/api/client';
+import { useToastStore } from '@/stores/toast';
 
 export default {
   name: 'UserSearchView',
@@ -206,7 +207,7 @@ export default {
       if (!this.searchQuery) {
         return this.users;
       }
-      return this.users.filter(user => 
+      return this.users.filter(user =>
         `${user.first_name} ${user.last_name}`.toLowerCase().includes(this.searchQuery.toLowerCase())
       );
     },
@@ -221,78 +222,63 @@ export default {
     setActiveTab(tab) {
       this.activeTab = tab;
     },
-    
+
     async loadFriends() {
       try {
-        const response = await axios.get('friends/');
-        this.users = response.data.map(friendship => ({
-          ...friendship.friend_user,
-          university: 'КемГУ'
+        const response = await apiClient.get('friends/');
+        this.users = (response.data || []).map(friendship => ({
+          ...friendship.friend_user
         }));
         this.onlineUsers = this.users.filter(user => user.is_online).length;
-        console.log('Friends loaded:', this.users);
       } catch (error) {
-        console.error('Error loading friends:', error);
-        // Fallback к списку всех пользователей если нет друзей
         try {
-          const response = await axios.get('users/');
-          this.users = response.data['results'].map(user => ({
-            ...user,
-            university: 'КемГУ'
-          }));
+          const response = await apiClient.get('users/');
+          const data = response.data.results || response.data;
+          this.users = (Array.isArray(data) ? data : []).map(user => ({ ...user }));
           this.onlineUsers = this.users.filter(user => user.is_online).length;
         } catch (fallbackError) {
-          console.error('Error loading users:', fallbackError);
+          this.users = [];
         }
       }
     },
-    
+
     async loadFriendRequests() {
       try {
-        const response = await axios.get('friends/requests/');
-        this.friendRequests = response.data.map(request => ({
+        const response = await apiClient.get('friends/requests/');
+        this.friendRequests = (response.data || []).map(request => ({
           id: request.id,
-          ...request.from_user_details,
-          university: 'КемГУ',
+          ...(request.from_user_details || {}),
           message: 'Хочет добавить вас в друзья'
         }));
-        console.log('Friend requests loaded:', this.friendRequests);
       } catch (error) {
-        console.error('Error loading friend requests:', error);
         this.friendRequests = [];
       }
     },
-    
+
     async acceptFriendRequest(requestId) {
+      const toast = useToastStore();
       try {
-        await axios.patch(`friends/accept/${requestId}/`);
-        console.log('Friend request accepted:', requestId);
-        
-        // Удаляем заявку из списка
+        await apiClient.patch(`friends/accept/${requestId}/`);
         this.friendRequests = this.friendRequests.filter(req => req.id !== requestId);
-        
-        // Перезагружаем список друзей для обновления
+        toast.success('Заявка принята');
         await this.loadFriends();
       } catch (error) {
-        console.error('Error accepting friend request:', error);
-        alert('Ошибка при принятии заявки в друзья');
+        toast.error('Не удалось принять заявку');
       }
     },
-    
+
     async declineFriendRequest(requestId) {
+      const toast = useToastStore();
       try {
-        await axios.patch(`friends/reject/${requestId}/`);
-        console.log('Friend request declined:', requestId);
-        
-        // Удаляем заявку из списка
+        await apiClient.patch(`friends/reject/${requestId}/`);
         this.friendRequests = this.friendRequests.filter(req => req.id !== requestId);
+        toast.success('Заявка отклонена');
       } catch (error) {
-        console.error('Error declining friend request:', error);
-        alert('Ошибка при отклонении заявки в друзья');
+        toast.error('Не удалось отклонить заявку');
       }
     }
   },
-  
+
   async created() {
     await this.loadFriends();
     await this.loadFriendRequests();

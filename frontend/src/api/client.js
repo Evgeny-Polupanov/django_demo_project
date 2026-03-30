@@ -1,17 +1,5 @@
 import axios from 'axios';
 
-// Определение базового URL в зависимости от окружения
-const getBaseURL = () => {
-  // В продакшене (Docker) используем относительные пути
-  if (process.env.NODE_ENV === 'production') {
-    return '/api/';
-  }
-
-  // В разработке используем переменную окружения или localhost:8000
-  const apiUrl = process.env.VUE_APP_API_URL;
-  return `${apiUrl}/api/`;
-};
-
 function getCsrfToken() {
   const match = document.cookie
     .split('; ')
@@ -19,14 +7,13 @@ function getCsrfToken() {
   return match ? match.split('=')[1] : null;
 }
 
-// Создание экземпляра axios с базовой конфигурацией
 const apiClient = axios.create({
-  baseURL: getBaseURL(),
+  baseURL: '/api/',
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
   },
-  withCredentials: true, // Для поддержки CSRF токенов Django
+  withCredentials: true,
 });
 
 // Автоматически добавляем CSRF-токен ко всем мутирующим запросам
@@ -41,7 +28,6 @@ apiClient.interceptors.request.use(config => {
   return config;
 });
 
-// Интерцептор для обработки ошибок
 apiClient.interceptors.response.use(
   response => response,
   error => {

@@ -137,6 +137,7 @@
 
 <script>
 import apiClient from '@/api/client';
+import { useToastStore } from '@/stores/toast';
 
 export default {
   name: 'CreatePostForm',
@@ -324,6 +325,7 @@ export default {
           }
         });
 
+        useToastStore().success('Запись опубликована');
         this.$emit('post-created', response?.data);
       } catch (err) {
         const data = err?.response?.data;

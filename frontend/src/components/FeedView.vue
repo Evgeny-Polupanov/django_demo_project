@@ -118,8 +118,7 @@ export default {
       this.fetchPosts();
     },
     getInitial(post) {
-      const name = post.author_username || '';
-      return name.charAt(0).toUpperCase() || '?';
+      return (post.author_username || '?').charAt(0).toUpperCase();
     },
     formatDate(date) {
       if (!date) return '';

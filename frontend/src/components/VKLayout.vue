@@ -51,24 +51,9 @@ export default {
   overflow: visible;
 }
 
-/* Адаптивность для мобильных устройств */
 @media (max-width: 768px) {
-  .vk-sidebar {
-    transform: translateX(-100%);
-    transition: transform 0.3s ease;
-  }
-  
-  .vk-sidebar.open {
-    transform: translateX(0);
-  }
-  
   .vk-main-content {
     margin-left: 0;
-  }
-  
-  .vk-content-wrapper {
-    margin: 0;
-    border-radius: 0;
   }
 }
 </style>

@@ -1,11 +1,9 @@
 <template>
   <div id="app">
-    <!-- Если пользователь не авторизован, показываем простую страницу логина -->
+    <ToastContainer />
     <div v-if="!isAuthenticated">
       <router-view />
     </div>
-    
-    <!-- Если пользователь авторизован, показываем лейаут ВК -->
     <VKLayout v-else>
       <router-view />
     </VKLayout>
@@ -16,23 +14,18 @@
 import { useAuthStore } from './stores/auth';
 import { computed } from 'vue';
 import VKLayout from './components/VKLayout.vue';
+import ToastContainer from './components/ToastContainer.vue';
 
 export default {
   name: 'App',
   components: {
-    VKLayout
+    VKLayout,
+    ToastContainer,
   },
   setup() {
     const authStore = useAuthStore();
-    console.log(authStore.isAuthenticated);
-    const isAuthenticated = computed(() => {
-      console.log('Computed isAuthenticated:', authStore.isAuthenticated); // Для отладки
-      return authStore.isAuthenticated;
-    });
-    return {
-      isAuthenticated: isAuthenticated,
-      logout: authStore.logout  // Метод логаута
-    };
+    const isAuthenticated = computed(() => authStore.isAuthenticated);
+    return { isAuthenticated };
   }
 };
 </script>

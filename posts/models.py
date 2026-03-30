@@ -1,3 +1,4 @@
+import logging
 from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
@@ -5,6 +6,7 @@ from django.db import models
 
 from users.models import CustomUser
 
+logger = logging.getLogger(__name__)
 
 User = get_user_model()
 
@@ -150,7 +152,7 @@ class VideoPost(Post):
             else:
                 return False
         except Exception as e:
-            print(f"Error parsing video url: {e}")
+            logger.exception("Error parsing video url: %s", e)
             return False
 
     def get_display_content(self):
