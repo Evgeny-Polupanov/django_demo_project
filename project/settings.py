@@ -71,6 +71,7 @@ THIRD_PARTY_APPS = [
     "django_filters",
     # "django_extensions",
     "corsheaders",
+    "minio_storage",
 ]
 
 LOCAL_APPS = [
@@ -248,6 +249,20 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 CELERY_TASK_IGNORE_RESULT = True
 
 CELERY_ALWAYS_EAGER = True
+
+
+# Minio settings
+DEFAULT_FILE_STORAGE = "minio_storage.storage.MinioMediaStorage"
+STATICFILES_STORAGE = "minio_storage.storage.MinioStaticStorage"
+MINIO_STORAGE_ENDPOINT = 'minio:9000'
+MINIO_STORAGE_ACCESS_KEY = env("MINIO_ROOT_USER")
+MINIO_STORAGE_SECRET_KEY = env("MINIO_ROOT_PASSWORD")
+MINIO_STORAGE_USE_HTTPS = True
+MINIO_STORAGE_MEDIA_BUCKET_NAME = "local-media"
+MINIO_STORAGE_AUTO_CREATE_MEDIA_BUCKET = True
+MINIO_STORAGE_STATIC_BUCKET_NAME = "local-static"
+MINIO_STORAGE_AUTO_CREATE_STATIC_BUCKET = True
+
 
 
 # channels
