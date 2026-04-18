@@ -1,6 +1,8 @@
 .venv
-.env
+.env.prod
 .idea
 **/__pycache__/
 logs
 .claude/
+/.env
+mediafiles

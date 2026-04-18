@@ -1,4 +1,6 @@
+import uuid
 from abc import ABC, abstractmethod
+import boto3
 
 from django.contrib.auth import get_user_model
 from rest_framework.exceptions import ValidationError
@@ -6,8 +8,7 @@ from rest_framework.exceptions import ValidationError
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
 from posts.models import ImagePost, PollPost, Post, TextPost, VideoPost
-from posts.utils import get_post
-
+from posts.utils import get_post, get_s3_client
 
 User = get_user_model()
 
@@ -76,10 +77,37 @@ class ImagePostFactory(PostFactory):
     model = ImagePost
 
     def create_post(self, author, validated_data: dict) -> Post | None:
-        post = self.model(author=author, **validated_data)
+        image = validated_data["image"]
+        limit = 10 * 1024 * 1024
+        is_fit = image.size <= limit
+        proper_formats = {".jpg", ".png", ".gif"}
+        is_format = False
+        for f in proper_formats:
+            if image.name.endswith(f):
+                is_format = True
+        if not (is_fit and is_format):
+            return None
+
+        image_id = uuid.uuid4()
+        s3 = get_s3_client()
+        s3.upload_fileobj(
+            image,
+            "image-posts",
+            f"{image_id}/image.{image.name.split('.')[-1]}",
+            ExtraArgs={
+                "ContentType": image.content_type,
+            }
+        )
+
+        post = self.model(author=author, **validated_data, image=image_id)
         if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("caption")):
             post.full_clean()
             post.save()
+
+            # Валидация данных (формат, размер)
+            # Сохранение картинки в S3
+            # Вызов генерации копий картинок
+
             return post
         return None
 

@@ -71,7 +71,7 @@ THIRD_PARTY_APPS = [
     "django_filters",
     # "django_extensions",
     "corsheaders",
-    "minio_storage",
+    "storages",
 ]
 
 LOCAL_APPS = [
@@ -252,17 +252,10 @@ CELERY_ALWAYS_EAGER = True
 
 
 # Minio settings
-DEFAULT_FILE_STORAGE = "minio_storage.storage.MinioMediaStorage"
-STATICFILES_STORAGE = "minio_storage.storage.MinioStaticStorage"
-MINIO_STORAGE_ENDPOINT = 'minio:9000'
-MINIO_STORAGE_ACCESS_KEY = env("MINIO_ROOT_USER")
-MINIO_STORAGE_SECRET_KEY = env("MINIO_ROOT_PASSWORD")
-MINIO_STORAGE_USE_HTTPS = True
-MINIO_STORAGE_MEDIA_BUCKET_NAME = "local-media"
-MINIO_STORAGE_AUTO_CREATE_MEDIA_BUCKET = True
-MINIO_STORAGE_STATIC_BUCKET_NAME = "local-static"
-MINIO_STORAGE_AUTO_CREATE_STATIC_BUCKET = True
-
+AWS_ACCESS_KEY_ID = env("MINIO_ROOT_USER")
+AWS_SECRET_ACCESS_KEY = env("MINIO_ROOT_PASSWORD")
+AWS_STORAGE_BUCKET_NAME = env("MINIO_STORAGE_BUCKET_NAME")
+FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 
 
 # channels
