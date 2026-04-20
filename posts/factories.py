@@ -1,14 +1,16 @@
 import uuid
 from abc import ABC, abstractmethod
-import boto3
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework.exceptions import ValidationError
 
 from antispam.handlers import AntispamHandler
 from antispam.tasks import antispam_full_check
 from posts.models import ImagePost, PollPost, Post, TextPost, VideoPost
+from posts.tasks import generate_images
 from posts.utils import get_post, get_s3_client
+
 
 User = get_user_model()
 
@@ -77,7 +79,7 @@ class ImagePostFactory(PostFactory):
     model = ImagePost
 
     def create_post(self, author, validated_data: dict) -> Post | None:
-        image = validated_data["image"]
+        image = validated_data.pop("image")
         limit = 10 * 1024 * 1024
         is_fit = image.size <= limit
         proper_formats = {".jpg", ".png", ".gif"}
@@ -88,18 +90,20 @@ class ImagePostFactory(PostFactory):
         if not (is_fit and is_format):
             return None
 
-        image_id = uuid.uuid4()
+        print(settings.AWS_STORAGE_BUCKET_NAME)
+
+        image_key = f"{uuid.uuid4()}/image.{image.name.split('.')[-1]}"
         s3 = get_s3_client()
         s3.upload_fileobj(
             image,
-            "image-posts",
-            f"{image_id}/image.{image.name.split('.')[-1]}",
+            settings.AWS_STORAGE_BUCKET_NAME,
+            image_key,
             ExtraArgs={
                 "ContentType": image.content_type,
-            }
+            },
         )
 
-        post = self.model(author=author, **validated_data, image=image_id)
+        post = self.model(author=author, **validated_data, image=image_key)
         if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("caption")):
             post.full_clean()
             post.save()
@@ -107,6 +111,7 @@ class ImagePostFactory(PostFactory):
             # Валидация данных (формат, размер)
             # Сохранение картинки в S3
             # Вызов генерации копий картинок
+            generate_images.delay(image_key)
 
             return post
         return None

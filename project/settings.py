@@ -71,7 +71,6 @@ THIRD_PARTY_APPS = [
     "django_filters",
     # "django_extensions",
     "corsheaders",
-    "storages",
 ]
 
 LOCAL_APPS = [
@@ -255,6 +254,7 @@ CELERY_ALWAYS_EAGER = True
 AWS_ACCESS_KEY_ID = env("MINIO_ROOT_USER")
 AWS_SECRET_ACCESS_KEY = env("MINIO_ROOT_PASSWORD")
 AWS_STORAGE_BUCKET_NAME = env("MINIO_STORAGE_BUCKET_NAME")
+AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL")
 FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 
 

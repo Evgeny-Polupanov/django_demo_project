@@ -29,6 +29,8 @@ services:
       retries: 5
 
   web:
+    env_file:
+      - ./.env.prod
     build: .
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
@@ -79,6 +81,8 @@ services:
         condition: service_started
 
   celery:
+    env_file:
+      - ./.env.prod
     build: .
     command: celery -A celery_application worker -B -l DEBUG --scheduler django_celery_beat.schedulers:DatabaseScheduler
     volumes:
@@ -112,6 +116,8 @@ services:
 
   flower:
     build: .
+    env_file:
+      - ./.env.prod
     command: celery -A celery_application flower --port=5555
     ports:
       - "5555:5555"

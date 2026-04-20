@@ -1,4 +1,5 @@
 import boto3
+from botocore.config import Config
 from django.conf import settings
 
 from posts.models import get_post_model
@@ -27,6 +28,8 @@ def get_post_reactions_key(post_id: int, post_type: str):
 def get_s3_client():
     return boto3.client(
         "s3",
+        endpoint_url=settings.AWS_S3_ENDPOINT_URL,
         aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
         aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
     )
