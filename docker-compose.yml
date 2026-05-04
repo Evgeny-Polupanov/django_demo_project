@@ -84,7 +84,7 @@ services:
     env_file:
       - ./.env.prod
     build: .
-    command: celery -A celery_application worker -B -l DEBUG --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    command: celery -A celery_application worker -E -B -l DEBUG --scheduler django_celery_beat.schedulers:DatabaseScheduler
     volumes:
       - .:/app
       - media_volume:/app/mediafiles
@@ -92,8 +92,8 @@ services:
       - DEBUG=${DEBUG}
       - SECRET_KEY=${SECRET_KEY}
       - DATABASE_URL=postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME}
-      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
-      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
+#      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
+#      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
     depends_on:
       postgres:
         condition: service_healthy

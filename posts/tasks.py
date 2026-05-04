@@ -15,6 +15,7 @@ def get_image_path(image_key):
 
 @shared_task
 def generate_images(image_key):
+    raise Exception("Not implemented")
     s3 = get_s3_client()
     bucket = settings.AWS_STORAGE_BUCKET_NAME
     original = io.BytesIO()
@@ -22,10 +23,11 @@ def generate_images(image_key):
     original.seek(0)
 
     for size in ['large', 'medium', 'small']:
+        original.seek(0)
         s3.upload_fileobj(
             original,
             settings.AWS_STORAGE_BUCKET_NAME,
-            ''.join([get_image_path(image_key), size, '.', image_key.split('.')[-1]]),
+            f"{get_image_path(image_key)}/{size}.{image_key.rsplit('.', 1)[-1]}",
         )
 
     logger.info("Saving image copies for image %s", image_key)

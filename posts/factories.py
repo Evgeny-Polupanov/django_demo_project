@@ -1,3 +1,4 @@
+import logging
 import uuid
 from abc import ABC, abstractmethod
 
@@ -111,7 +112,9 @@ class ImagePostFactory(PostFactory):
             # Валидация данных (формат, размер)
             # Сохранение картинки в S3
             # Вызов генерации копий картинок
+            logging.info(f"{settings.CELERY_BROKER_URL}, {settings.CELERY_RESULT_BACKEND}")
             generate_images.delay(image_key)
+            logging.info("Post post saved")
 
             return post
         return None
