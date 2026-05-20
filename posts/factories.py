@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.files.storage import FileSystemStorage
 from rest_framework.exceptions import ValidationError
 
 from antispam.handlers import AntispamHandler
@@ -34,11 +35,14 @@ class PostFactory(ABC):
     @staticmethod
     def check_antispam(author: User, text: str | None) -> bool:
         if text is None:
+            logging.info("Text is None")
             return True
         is_valid = AntispamHandler().handle_fast_checks(author.id, text)
         if not is_valid:
+            logging.info("Invalid post")
             antispam_full_check.delay(author.id)
             return False
+        logging.info("Post is valid")
         return True
 
     def update_post(self, post_id: int, validated_data: dict) -> Post:
@@ -62,6 +66,7 @@ class TextPostFactory(PostFactory):
         post = self.build(author, validated_data)
         if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("text_content")):
             post.full_clean()
+            post.status = Post.Statuses.CHECKED
             post.save()
             return post
         return None
@@ -81,39 +86,19 @@ class ImagePostFactory(PostFactory):
 
     def create_post(self, author, validated_data: dict) -> Post | None:
         image = validated_data.pop("image")
-        limit = 10 * 1024 * 1024
-        is_fit = image.size <= limit
-        proper_formats = {".jpg", ".png", ".gif"}
-        is_format = False
-        for f in proper_formats:
-            if image.name.endswith(f):
-                is_format = True
-        if not (is_fit and is_format):
-            return None
-
-        print(settings.AWS_STORAGE_BUCKET_NAME)
-
+        print(validated_data)
+        fs = FileSystemStorage()
+        filename = fs.save(image.name, image)
+        absolute_path = fs.path(filename)
         image_key = f"{uuid.uuid4()}/image.{image.name.split('.')[-1]}"
-        s3 = get_s3_client()
-        s3.upload_fileobj(
-            image,
-            settings.AWS_STORAGE_BUCKET_NAME,
-            image_key,
-            ExtraArgs={
-                "ContentType": image.content_type,
-            },
-        )
 
         post = self.model(author=author, **validated_data, image=image_key)
         if post.validate_content() and PostFactory.check_antispam(author, validated_data.get("caption")):
             post.full_clean()
             post.save()
 
-            # Валидация данных (формат, размер)
-            # Сохранение картинки в S3
-            # Вызов генерации копий картинок
             logging.info(f"{settings.CELERY_BROKER_URL}, {settings.CELERY_RESULT_BACKEND}")
-            generate_images.delay(image_key)
+            generate_images.delay(image_key, absolute_path, str(post.id))
             logging.info("Post post saved")
 
             return post

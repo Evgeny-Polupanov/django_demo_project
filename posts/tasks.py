@@ -6,6 +6,7 @@ from celery import shared_task
 from django.conf import settings
 from PIL import Image
 
+from posts.models import ImagePost, Post
 from posts.utils import get_s3_client
 
 
@@ -25,8 +26,18 @@ IMAGE_SIZES = {
 
 
 @shared_task
-def generate_images(image_key):
+def generate_images(image_key: str, absolute_path: str, post_id: str):
     s3 = get_s3_client()
+    with open(absolute_path) as f:
+        image = f.read()
+        s3.upload_fileobj(
+            image,
+            settings.AWS_STORAGE_BUCKET_NAME,
+            image_key,
+            ExtraArgs={
+                "ContentType": image.content_type,
+            },
+        )
     bucket = settings.AWS_STORAGE_BUCKET_NAME
 
     original = io.BytesIO()
@@ -56,3 +67,7 @@ def generate_images(image_key):
             ExtraArgs={"ContentType": content_type},
         )
         logger.info("Uploaded %s copy (%dx%d) for %s", size_name, *resized.size, image_key)
+
+    post = ImagePost.objects.get(id=post_id)
+    post.status = Post.Statuses.CHECKED
+    post.save()

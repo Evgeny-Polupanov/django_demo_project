@@ -369,3 +369,6 @@ LOGGING = {
         },
     },
 }
+
+IMAGE_UPLOAD_SIZE_LIMIT = 10 * 1024 * 1024
+PROPER_IMAGE_FORMATS = {".jpg", ".png", ".gif"}
