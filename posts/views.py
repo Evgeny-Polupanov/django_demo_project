@@ -5,7 +5,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -52,7 +52,7 @@ class IsAuthorOrReadOnly(permissions.BasePermission):
 )
 class PostListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.AllowAny]
-    parser_classes = (MultiPartParser, FormParser)
+    parser_classes = (JSONParser, MultiPartParser, FormParser)
 
     def get_serializer_class(self):
         if self.request.method == "POST":
@@ -69,7 +69,7 @@ class PostListCreateView(generics.ListCreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        post_type = request.data["post_type"] or "text"
+        post_type = request.data.get("post_type", "text")
         is_created, error_message, post = CreatePostHandler().handle(self.request.user, post_type, data)
         if not is_created:
             logger.warning("Post creation failed for user %s: %s", request.user.id, error_message)

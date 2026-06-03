@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import serializers
 
 from .models import ImagePost, PollPost, Reaction, TextPost, VideoPost
@@ -25,6 +26,22 @@ class TextPostSerializer(PostSerializer):
 class ImagePostSerializer(PostSerializer):
     image = serializers.ImageField()
     caption = serializers.CharField(allow_blank=True)
+
+    def validate_image(self, image):
+        is_fit = image.size <= settings.IMAGE_UPLOAD_SIZE_LIMIT
+        is_format = False
+        for f in settings.PROPER_IMAGE_FORMATS:
+            if image.name.endswith(f):
+                is_format = True
+        if not is_fit:
+            raise serializers.ValidationError(
+                f"Image is too big. Upload less than {settings.IMAGE_UPLOAD_SIZE_LIMIT / 1024 / 1024}Mb."
+            )
+        if not is_format:
+            raise serializers.ValidationError(
+                f"Image format not supported. Try {', '.join(settings.PROPER_IMAGE_FORMATS)}"
+            )
+        return image
 
     def get_post_type(self, *args, **kwargs):
         return "image"

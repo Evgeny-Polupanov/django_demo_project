@@ -206,7 +206,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework.authentication.SessionAuthentication",),
     "DEFAULT_THROTTLE_CLASSES": ("rest_framework.throttling.AnonRateThrottle",),
     "DEFAULT_THROTTLE_RATES": {
-        "anon": "5/minute",
+        "anon": "120/minute",
     },
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 100,
@@ -247,7 +247,15 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 # https://docs.celeryproject.org/en/latest/userguide/configuration.html#task-ignore-result
 CELERY_TASK_IGNORE_RESULT = True
 
-CELERY_ALWAYS_EAGER = True
+CELERY_ALWAYS_EAGER = False
+
+
+# Minio settings
+AWS_ACCESS_KEY_ID = env("MINIO_ROOT_USER")
+AWS_SECRET_ACCESS_KEY = env("MINIO_ROOT_PASSWORD")
+AWS_STORAGE_BUCKET_NAME = env("MINIO_STORAGE_BUCKET_NAME")
+AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL")
+FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 
 
 # channels
@@ -361,3 +369,6 @@ LOGGING = {
         },
     },
 }
+
+IMAGE_UPLOAD_SIZE_LIMIT = 10 * 1024 * 1024
+PROPER_IMAGE_FORMATS = {".jpg", ".png", ".gif"}

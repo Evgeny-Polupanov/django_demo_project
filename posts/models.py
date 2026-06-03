@@ -6,6 +6,7 @@ from django.db import models
 
 from users.models import CustomUser
 
+
 logger = logging.getLogger(__name__)
 
 User = get_user_model()
@@ -96,24 +97,18 @@ class TextPost(Post):
 
 
 class ImagePost(Post):
-    image = models.ImageField()
+    image = models.CharField()
     caption = models.TextField(blank=True)
 
     class Meta:
         verbose_name_plural = "Image posts"
 
     def validate_content(self):
-        is_fit = self.image.size <= 10 * 1024 * 1024
-        proper_formats = {".jpg", ".png", ".gif"}
-        is_format = False
-        for f in proper_formats:
-            if self.image.name.endswith(f):
-                is_format = True
-        return is_fit and is_format
+        return True
 
     def get_display_content(self):
         return {
-            "url": self.image.url,
+            "url": self.image,
             "caption": self.caption,
         }
 
@@ -222,6 +217,7 @@ POST_TYPE_MAP = {
     "video": VideoPost,
     "poll": PollPost,
 }
+
 
 def get_post_model(post_type: str):
     return POST_TYPE_MAP.get(post_type)

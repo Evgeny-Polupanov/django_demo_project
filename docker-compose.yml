@@ -29,6 +29,8 @@ services:
       retries: 5
 
   web:
+    env_file:
+      - ./.env.prod
     build: .
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
@@ -41,8 +43,6 @@ services:
       - DEBUG=${DEBUG}
       - SECRET_KEY=${SECRET_KEY}
       - DATABASE_URL=postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME}
-      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
-      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
     healthcheck:
       test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/api/check-auth/\")'"]
       interval: 5s
@@ -79,22 +79,25 @@ services:
         condition: service_started
 
   celery:
+    env_file:
+      - ./.env.prod
     build: .
-    command: celery -A celery_application worker -B -l DEBUG --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    command: celery -A celery_application worker -E -B -l DEBUG -Q celery,notifications,friends,antispam --scheduler django_celery_beat.schedulers:DatabaseScheduler
     volumes:
       - .:/app
       - media_volume:/app/mediafiles
     environment:
       - DEBUG=${DEBUG}
+      - PYTHONUNBUFFERED=1
       - SECRET_KEY=${SECRET_KEY}
       - DATABASE_URL=postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME}
-      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
-      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio:
+        condition: service_started
     restart: on-failure
 
   pgadmin:
@@ -110,6 +113,8 @@ services:
 
   flower:
     build: .
+    env_file:
+      - ./.env.prod
     command: celery -A celery_application flower --port=5555
     ports:
       - "5555:5555"
@@ -123,8 +128,22 @@ services:
       redis:
         condition: service_healthy
 
+  minio:
+    image: minio/minio
+    command: minio server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+    volumes:
+      - 'minio_data:/data'
+
 volumes:
   postgres_data:
   static_volume:
   media_volume:
   frontend_dist:
+  minio_data:
+    driver: local
