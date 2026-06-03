@@ -41,7 +41,7 @@ class ImagePostSerializer(PostSerializer):
             raise serializers.ValidationError(
                 f"Image format not supported. Try {', '.join(settings.PROPER_IMAGE_FORMATS)}"
             )
-        return True
+        return image
 
     def get_post_type(self, *args, **kwargs):
         return "image"

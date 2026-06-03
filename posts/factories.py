@@ -86,7 +86,6 @@ class ImagePostFactory(PostFactory):
 
     def create_post(self, author, validated_data: dict) -> Post | None:
         image = validated_data.pop("image")
-        print(validated_data)
         fs = FileSystemStorage()
         filename = fs.save(image.name, image)
         absolute_path = fs.path(filename)
