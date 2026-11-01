@@ -12,43 +12,93 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER} -d ${DATABASE_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   redis:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   web:
+    env_file:
+      - ./.env.prod
     build: .
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/app
-    ports:
-      - "8000:8000"
+      - static_volume:/app/static
+      - media_volume:/app/mediafiles
+    expose:
+      - "8000"
     environment:
       - DEBUG=${DEBUG}
       - SECRET_KEY=${SECRET_KEY}
       - DATABASE_URL=postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME}
-      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
-      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/api/check-auth/\")'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: frontend_demo
+    volumes:
+      - frontend_dist:/usr/share/nginx/html
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx_demo
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      - static_volume:/app/static
+      - media_volume:/app/mediafiles
+      - frontend_dist:/usr/share/nginx/html:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      frontend:
+        condition: service_started
 
   celery:
+    env_file:
+      - ./.env.prod
     build: .
-    command: celery -A project worker --loglevel=info
+    command: celery -A celery_application worker -E -B -l DEBUG -Q celery,notifications,friends,antispam --scheduler django_celery_beat.schedulers:DatabaseScheduler
     volumes:
       - .:/app
+      - media_volume:/app/mediafiles
     environment:
       - DEBUG=${DEBUG}
+      - PYTHONUNBUFFERED=1
       - SECRET_KEY=${SECRET_KEY}
       - DATABASE_URL=postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME}
-      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
-      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    restart: on-failure
 
   pgadmin:
     image: dpage/pgadmin4:latest
@@ -62,12 +112,38 @@ services:
       - postgres
 
   flower:
-    image: mher/flower:2.0
-    command: celery flower --broker=${CELERY_BROKER_URL} --port=5555
+    build: .
+    env_file:
+      - ./.env.prod
+    command: celery -A celery_application flower --port=5555
     ports:
       - "5555:5555"
+    environment:
+      - DEBUG=${DEBUG}
+      - SECRET_KEY=${SECRET_KEY}
+      - DATABASE_URL=postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+
+  minio:
+    image: minio/minio
+    command: minio server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+    volumes:
+      - 'minio_data:/data'
 
 volumes:
   postgres_data:
+  static_volume:
+  media_volume:
+  frontend_dist:
+  minio_data:
+    driver: local

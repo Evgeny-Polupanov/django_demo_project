@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import axios from 'axios';
+import apiClient from '@/api/client';
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -8,19 +8,17 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     async checkAuth() {
       try {
-        const response = await axios.get('check-auth/');
+        const response = await apiClient.get('check-auth/');
         this.isAuthenticated = response.data.isAuthenticated;
-        console.log("Response recieved");
-        console.log(response.data.isAuthenticated);
       } catch (error) {
         this.isAuthenticated = false;
       }
     },
     async logout() {
       try {
-        await axios.post('users/logout/');
+        await apiClient.get('get-csrf/');
+        await apiClient.post('users/logout/');
         this.isAuthenticated = false;
-        // Редирект на логин после логаута
         window.location.href = '/login';
       } catch (error) {
         console.error('Logout error:', error);

@@ -1,55 +1,134 @@
 <template>
   <div id="app">
-    <nav>
-      <router-link to="/">Главная | </router-link>
-      <router-link v-if="!isAuthenticated" to="/login">Логин | </router-link>
-      <router-link to="/users">Пользователи | </router-link>
-      <router-link to="/feed">Лента</router-link>
-      <button v-if="isAuthenticated" @click="logout" style="float: right; margin-right: 20px;">Logout</button>  <!-- Кнопка в углу -->
-    </nav>
-    <router-view />
+    <ToastContainer />
+    <div v-if="!isAuthenticated">
+      <router-view />
+    </div>
+    <VKLayout v-else>
+      <router-view />
+    </VKLayout>
   </div>
 </template>
 
 <script>
 import { useAuthStore } from './stores/auth';
 import { computed } from 'vue';
+import VKLayout from './components/VKLayout.vue';
+import ToastContainer from './components/ToastContainer.vue';
 
 export default {
   name: 'App',
+  components: {
+    VKLayout,
+    ToastContainer,
+  },
   setup() {
     const authStore = useAuthStore();
-    console.log(authStore.isAuthenticated);
-    const isAuthenticated = computed(() => {
-      console.log('Computed isAuthenticated:', authStore.isAuthenticated); // Для отладки
-      return authStore.isAuthenticated;
-    });
-    return {
-      isAuthenticated: isAuthenticated,
-      logout: authStore.logout  // Метод логаута
-    };
+    const isAuthenticated = computed(() => authStore.isAuthenticated);
+    return { isAuthenticated };
   }
 };
 </script>
 
 <style>
+/* Глобальные стили для приложения */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background-color: #F7F8FA;
+  color: #2C3E50;
+  line-height: 1.6;
+}
+
 #app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
+  min-height: 100vh;
+}
+
+/* Стили для страниц без авторизации */
+#app > div:first-child {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+}
+
+/* Утилитарные классы */
+.text-center {
   text-align: center;
-  color: #2c3e50;
-  margin-top: 60px;
 }
-nav {
-  padding: 30px;
+
+.mb-4 {
+  margin-bottom: 1rem;
 }
-button {
-  background-color: #f44336;
-  color: white;
+
+.mt-4 {
+  margin-top: 1rem;
+}
+
+.p-4 {
+  padding: 1rem;
+}
+
+/* Стили для форм */
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: #2C3E50;
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #E1E5E9;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: border-color 0.2s;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #4A76A8;
+  box-shadow: 0 0 0 3px rgba(74, 118, 168, 0.1);
+}
+
+.btn {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
   border: none;
-  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
+  transition: all 0.2s;
 }
-button:hover {
-  background-color: #d32f2f;
+
+.btn-primary {
+  background-color: #4A76A8;
+  color: white;
+}
+
+.btn-primary:hover {
+  background-color: #2C5282;
+}
+
+.btn-secondary {
+  background-color: #E1E5E9;
+  color: #2C3E50;
+}
+
+.btn-secondary:hover {
+  background-color: #CBD5E0;
 }
 </style>

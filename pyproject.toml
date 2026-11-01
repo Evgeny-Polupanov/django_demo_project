@@ -26,97 +26,69 @@ line-length = 120
 # Target Python version (assuming modern Django, e.g., Python 3.10+)
 target-version = "py313"
 
-# Enable a wide range of rules for comprehensive linting
-# Including Django-specific (DJ), pycodestyle (E,W), pyflakes (F), isort (I), pydocstyle (D), etc.
+# Каждая группа правил — тема для изучения. Документация: https://docs.astral.sh/ruff/rules/
 lint.select = [
-    "A",    # flake8-builtins
-    "ARG",  # flake8-unused-arguments
-    "ASYNC",# flake8-async
-    "B",    # flake8-bugbear
-    "BLE",  # flake8-blind-except
-    "C4",   # flake8-comprehensions
-    "C90",  # mccabe
-    "COM",  # flake8-commas
-    "D",    # pydocstyle
-    "DJ",   # flake8-django (Django-specific rules)
-    "DTZ",  # flake8-datetimez
-    "E",    # pycodestyle errors
-    "EM",   # flake8-errmsg
-    "ERA",  # eradicate
-    "EXE",  # flake8-executable
-    "F",    # pyflakes
-    "FA",   # flake8-future-annotations
-    "FIX",  # flake8-fixme
-    "FURB", # refurb
-    "G",    # flake8-logging-format
-    "I",    # isort
-    "ICN",  # flake8-import-conventions
-    "INP",  # flake8-no-pep420
-    "INT",  # flake8-gettext
-    "ISC",  # flake8-implicit-str-concat
-    "LOG",  # flake8-logging
-    "N",    # pep8-naming
-    "PD",   # pandas-vet
-    "PERF", # perflint
-    "PIE",  # flake8-pie
-    "PL",   # pylint (includes PLC, PLE, PLR, PLW)
-    "PT",   # flake8-pytest-style
-    "PTH",  # flake8-use-pathlib
-    "PYI",  # flake8-pyi
-    "Q",    # flake8-quotes
-    "RET",  # flake8-return
-    "RSE",  # flake8-raise
-    "RUF",  # ruff-specific rules
-    "S",    # flake8-bandit (security)
-    "SIM",  # flake8-simplify
-    "SLF",  # flake8-self
-    "SLOT", # flake8-slots
-    "T10",  # flake8-debugger
-    "T20",  # flake8-print
-    "TCH",  # flake8-type-checking
-    "TD",   # flake8-todos
-    "TID",  # flake8-tidy-imports
-    "ASYNC1",
-    "TRY",  # tryceratops
-    "TYP",  # flake8-typing (preview)
-    "UP",   # pyupgrade
-    "W",    # pycodestyle warnings
-    "YTT",  # flake8-2020
+    # --- Базовый стиль и ошибки ---
+    "F",      # pyflakes — неиспользуемые импорты, неопределённые имена, *-imports
+    "E",      # pycodestyle errors — отступы, пробелы, длина строк
+    "W",      # pycodestyle warnings — пробелы в конце строк, deprecated-синтаксис
+    "I",      # isort — порядок и группировка импортов
+    "N",      # pep8-naming — snake_case для функций, CamelCase для классов
+
+    # --- Качество кода ---
+    "B",      # flake8-bugbear — частые баги: мутабельные аргументы по умолчанию, assert в except
+    "SIM",    # flake8-simplify — упрощение: if/else → тернарник, dict.get вместо if/else
+    "C4",     # flake8-comprehensions — list(x for x) → [x for x], лишние вызовы list/dict
+    "UP",     # pyupgrade — современный Python: type hints, f-strings, новый синтаксис
+    "RET",    # flake8-return — лишние else после return, присвоение перед return
+    "PIE",    # flake8-pie — дубли в dict, pass в непустых блоках, лишние spread
+    "PERF",   # perflint — производительность: лишние list(), неэффективные циклы
+    "A",      # flake8-builtins — не затеняй встроенные имена (id, type, list, dict)
+
+    # --- Django ---
+    "DJ",     # flake8-django — __str__ в моделях, nullable CharField, exclude в формах
+
+    # --- Безопасность ---
+    "S",      # flake8-bandit — hardcoded passwords, SQL-injection, exec/eval, weak crypto
+
+    # --- Чистота ---
+    "T20",    # flake8-print — забытые print() (в продакшене нужен logging)
+    "T10",    # flake8-debugger — забытые breakpoint()/pdb
+    "ERA",    # eradicate — закомментированный код (удаляй, для этого есть git)
+    "ARG",    # flake8-unused-arguments — неиспользуемые аргументы функций
+
+    # --- Обработка ошибок ---
+    "BLE",    # flake8-blind-except — голый except: без типа исключения
+    "TRY",    # tryceratops — слишком широкий try, raise в except без reraise
+    "DTZ",    # flake8-datetimez — datetime.now() без tz → datetime.now(tz=UTC)
+
+    # --- Ruff ---
+    "RUF",    # ruff-specific — mutable class vars, unused noqa, ambiguous unicode
 ]
 
-# Ignore specific rules if they are too strict or not applicable (optional, but keeping minimal ignores for "more rules")
 lint.ignore = [
-    "D106",    # Missing docstring in public nested class (if too verbose)
-    "S101",    # Use of assert detected (useful in tests, but can ignore if needed)
-    "RUF012",
-    "D100",
-    "D101",
-    "D102",
-    "D104",
-    "S311",
-    "ARG002",
-    "ARG003",
-    "EM101",
-    "TRY003",
-    "COM812"
+    "D1",     # allow missing docstrings
+    "S101",   # assert — нужен в тестах
+    "S311",   # pseudo-random — не критично для seed_data
+    "ARG002", # unused method argument — часто в Django views (request)
+    "RUF012", # mutable class variable — Django models используют list/dict в полях
+    "TRY003", # длинные сообщения в raise — слишком строго
+    "RUF001", # cyrillic letters
+    "RUF002", # cyrillic in docstrings
+    "RUF003", # cyrillic in comments
 ]
 
 # Enable automatic fixing where possible
 fix = false
 
 
-# For pydocstyle
-[tool.ruff.lint.pydocstyle]
-convention = "google"
+[tool.ruff.lint.isort]
+lines-after-imports = 2
+no-lines-before = ["standard-library", "local-folder"]
 
-[tool.ruff.lint.mccabe]
-max-complexity = 10
-
-# For per-file ignores if needed (e.g., for specific files)
 [tool.ruff.lint.per-file-ignores]
-"__init__.py" = ["F401"]  # Unused imports in __init__.py are common
-"tests/*.py" = ["S101"]   # Allow asserts in tests
-"models.py" = ["D105"] # Ignore Django and docstyle in manage.py if needed
+"__init__.py" = ["F401"]
+"tests/*.py" = ["S101"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "project.settings"

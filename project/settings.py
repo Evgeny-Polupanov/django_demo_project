@@ -4,6 +4,7 @@ import socket
 
 import environ
 
+
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
 
 APPS_DIR = ROOT_DIR
@@ -17,37 +18,38 @@ if READ_DOT_ENV_FILE:
 
 # GENERAL
 # ------------------------------------------------------------------------------
-DEBUG = env.bool("DEBUG", False)
+DEBUG = env.bool("DEBUG", True)
 SECRET_KEY = env.str("SECRET_KEY")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
 
 # DATABASES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#databases
-DATABASE_ENGINE = env.str("DATABASE_ENGINE", "django.db.backends.postgresql")
-DATABASE_NAME = env.str("DATABASE_NAME", "project")
-DATABASE_USER = env.str("DATABASE_USER", "user")
-DATABASE_PASSWORD = env.str("DATABASE_PASSWORD", "Gfhjkm123")
-DATABASE_HOST = env.str("DATABASE_HOST", "localhost")
-DATABASE_PORT = env.str("DATABASE_PORT", 5432)
-DATABASE_CONNECTION_MAX_AGE = env.int("CONN_MAX_AGE", default=300)
-
 DATABASES = {
-    "default": {
-        "ENGINE": DATABASE_ENGINE,
-        "NAME": DATABASE_NAME,
-        "USER": DATABASE_USER,
-        "PASSWORD": DATABASE_PASSWORD,
-        "HOST": DATABASE_HOST,
-        "PORT": DATABASE_PORT,
-        "ATOMIC_REQUESTS": True,
-        "CONN_MAX_AGE": DATABASE_CONNECTION_MAX_AGE,
-    },
+    "default": env.db("DATABASE_URL", default="postgres://user:password@localhost:5432/project"),
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=300)
 
 REDIS_URL = env.str("REDIS_URL", default="redis://localhost:6379")
+
+# CACHES
+# ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/settings/#caches
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": REDIS_URL,
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
+        "KEY_PREFIX": "django_cache",
+    }
+}
+
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 365  # 1 год
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
 # Application definition
 DJANGO_APPS = [
@@ -67,7 +69,7 @@ THIRD_PARTY_APPS = [
     "drf_spectacular",
     "django_celery_beat",
     "django_filters",
-    "django_extensions",
+    # "django_extensions",
     "corsheaders",
 ]
 
@@ -95,10 +97,12 @@ MIDDLEWARE = [
 CORS_ALLOW_ALL_ORIGINS = False  # Отключите, раз используем конкретный origin
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:8080",  # Явно укажите Vue dev-сервер
+    "http://localhost:8081",
 ]
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8080",  # Добавьте для CSRF
+    "http://localhost:8081",
 ]
 CSRF_HEADER_NAME = "CSRF_COOKIE"
 
@@ -202,7 +206,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework.authentication.SessionAuthentication",),
     "DEFAULT_THROTTLE_CLASSES": ("rest_framework.throttling.AnonRateThrottle",),
     "DEFAULT_THROTTLE_RATES": {
-        "anon": "5/minute",
+        "anon": "120/minute",
     },
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 100,
@@ -243,7 +247,15 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 # https://docs.celeryproject.org/en/latest/userguide/configuration.html#task-ignore-result
 CELERY_TASK_IGNORE_RESULT = True
 
-CELERY_ALWAYS_EAGER = True
+CELERY_ALWAYS_EAGER = False
+
+
+# Minio settings
+AWS_ACCESS_KEY_ID = env("MINIO_ROOT_USER")
+AWS_SECRET_ACCESS_KEY = env("MINIO_ROOT_PASSWORD")
+AWS_STORAGE_BUCKET_NAME = env("MINIO_STORAGE_BUCKET_NAME")
+AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL")
+FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 
 
 # channels
@@ -274,7 +286,7 @@ CELERY_LOGGING_LEVEL = env.str("CELERY_LOGGING_LEVEL", "debug").upper()
 # See https://docs.djangoproject.com/en/dev/topics/logging for
 # more details on how to customize your logging configuration.
 
-os.makedirs(PROJECT_LOGGING_DIR, exist_ok=True)  # noqa PTH103
+os.makedirs(PROJECT_LOGGING_DIR, exist_ok=True)
 
 
 LOGGING = {
@@ -320,15 +332,43 @@ LOGGING = {
             "handlers": ["console", "file"],
             "propagate": False,
         },
+        "django.request": {
+            "level": "WARNING",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
         "celery": {
             "level": CELERY_LOGGING_LEVEL,
             "handlers": ["console", "file"],
-            "propagate": True,
+            "propagate": False,
         },
-        "project": {
-            "level": PROJECT_LOGGING_LEVEL,
+        "users": {
+            "level": "INFO",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
+        "posts": {
+            "level": "INFO",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
+        "friends": {
+            "level": "INFO",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
+        "notifications": {
+            "level": "INFO",
+            "handlers": ["console", "file"],
+            "propagate": False,
+        },
+        "antispam": {
+            "level": "INFO",
             "handlers": ["console", "file"],
             "propagate": False,
         },
     },
 }
+
+IMAGE_UPLOAD_SIZE_LIMIT = 10 * 1024 * 1024
+PROPER_IMAGE_FORMATS = {".jpg", ".png", ".gif"}

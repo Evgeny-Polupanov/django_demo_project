@@ -13,4 +13,3 @@ ruff==0.12.7 # https://github.com/charliermarsh/ruff
 # Django
 # ------------------------------------------------------------------------------
 factory-boy==3.3.3 # https://github.com/FactoryBoy/factory_boy
-django-extensions==4.1 # https://github.com/django-extensions/django-extensions

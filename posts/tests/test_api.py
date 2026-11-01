@@ -28,7 +28,8 @@ class TestPostView:
             assert post['author_id'] == user.id
 
     @pytest.mark.skip
-    def test_can_view_other_public_posts(self, auth_client, other_user_one, post_public, post_private, post_only_friends):
+    def test_can_view_other_public_posts(self, auth_client, other_user_one, post_public, post_private, post_only_friends,
+                                         user):
         """Видим чужие публичные посты"""
         posts = [post_public, post_private, post_only_friends]
         for post in posts:
